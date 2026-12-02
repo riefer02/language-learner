@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %} - Verb tables{% endblock %}
+{% block content %}
+{% from "_macros.html" import page_help %}
+<div class="verbs">
+  <div class="page-head">
+    <div>
+      <p class="learn-eyebrow">Verb tables</p>
+      <h2>{{ verb_tables.language_name }} verbs, one table each.</h2>
+      <p class="learn-meta">{{ verb_tables.intro }}</p>
+      <p class="learn-meta verb-provenance">
+        Hand-curated starter content, not native-checked.
+      </p>
+    </div>
+    {% call page_help("kiku-help-verbs", "How to read a verb table") %}
+      <h3>How to read a verb table</h3>
+      <p>
+        Read across a row to see one entry in each column; read down a column
+        to see the pattern that repeats.
+      </p>
+      <p>
+        The small line under each column heading is the set of endings or
+        prefixes that column uses. Once you know those, a new verb is the same
+        table with a different stem.
+      </p>
+      <p>
+        Press play on any form to hear it. The first press generates that clip
+        (a second or two), and it is stored for next time. The play button
+        reads the written form, not the translation.
+      </p>
+      <p>
+        This is reference content. Nothing here joins your review queue by
+        itself, so you can read every table without making new cards.
+      </p>
+    {% endcall %}
+  </div>
+
+  <nav class="chip-row" aria-label="Jump to a verb">
+    {% for paradigm in verb_tables.paradigms %}
+    <a class="chip" href="#verb-{{ paradigm.slug }}">{{ paradigm.gloss }}</a>
+    {% endfor %}
+  </nav>
+
+  <audio id="verb-audio" preload="none"></audio>
+  <p
+    class="verb-audio-status"
+    id="verb-audio-status"
+    role="status"
+    aria-live="polite"
+  ></p>
+
+  {% for paradigm in verb_tables.paradigms %}
+  <section
+    class="surface-card verb-card"
+    id="verb-{{ paradigm.slug }}"
+    aria-labelledby="verb-{{ paradigm.slug }}-title"
+  >
+    <header class="verb-head">
+      <h3 class="verb-title" id="verb-{{ paradigm.slug }}-title">
+        <span class="verb-infinitive" lang="{{ verb_tables.language_code }}"
+          >{{ paradigm.infinitive }}</span
+        >
+        <span class="verb-title-gloss">{{ paradigm.gloss }}</span>
+      </h3>
+      {% if paradigm.citation %}
+      <p class="learn-meta verb-citation">
+        Dictionary form
+        <span lang="{{ verb_tables.language_code }}"
+          >{{ paradigm.citation }}</span
+        >
+        <span class="verb-translit">{{ paradigm.citation_transliteration }}</span>
+      </p>
+      {% endif %}
+    </header>
+
+    <div class="table-scroll">
+      <table class="verb-table">
+        <caption class="sr-only">
+          {{ paradigm.infinitive }} — {{ paradigm.gloss }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ verb_tables.row_heading }}</th>
+            {% for column in paradigm.columns %}
+            <th scope="col">
+              {{ column.label }}
+              {% if column.hint %}
+              <span class="verb-hint">{{ column.hint }}</span>
+              {% endif %}
+            </th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row, cells in paradigm.row_pairs() %}
+          {% set group_break = row.group and loop.previtem and loop.previtem[0].group != row.group %}
+          <tr{% if group_break %} class="verb-group-start"{% endif %}>
+            <th scope="row">{{ row.label }}</th>
+            {% for column, cell in cells %}
+            <td>
+              {% if cell %}
+              <div class="verb-cell">
+                <button
+                  type="button"
+                  class="verb-play"
+                  data-language="{{ verb_tables.language_code }}"
+                  data-slug="{{ paradigm.slug }}"
+                  data-row="{{ row.key }}"
+                  data-column="{{ column.key }}"
+                  data-text="{{ cell.text }}"
+                  data-audio-url="{{ audio_urls.get(cell.text) or '' }}"
+                  aria-label="Play {{ cell.text }}{% if cell.transliteration %} ({{ cell.transliteration }}){% endif %}"
+                >
+                  <span class="verb-play-icon" aria-hidden="true"></span>
+                </button>
+                <span class="verb-cell-text">
+                  <span class="verb-form" lang="{{ verb_tables.language_code }}"
+                    >{{ cell.text }}</span
+                  >
+                  {% if cell.transliteration %}
+                  <span class="verb-translit">{{ cell.transliteration }}</span>
+                  {% endif %} {% if cell.gloss %}
+                  <span class="verb-gloss">{{ cell.gloss }}</span>
+                  {% endif %}
+                </span>
+              </div>
+              {% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if paradigm.note %}
+    <p class="verb-note">{{ paradigm.note }}</p>
+    {% endif %}
+  </section>
+  {% endfor %}
+
+  <section class="surface-card verb-card" aria-labelledby="verbs-questions">
+    <h3 id="verbs-questions">Asking a question</h3>
+    <p>{{ verb_tables.question_note }}</p>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/verbs.js') }}?v={{ asset_version }}"></script>
+{% endblock %}

@@ -74,7 +74,7 @@
 |---|---|---|---|---|
 | P1-01 | Postgres-ready config; SQLite local fallback | Platform | Same models run on SQLite/Postgres; Alembic baseline | [ ] |
 | P1-02 | User/profile/enrollment models + auth | Platform | User-scoped data; local demo user for dev; session auth | [~] local user + user-scoped cards done; auth pending |
-| P1-03 | Content schema: items, senses, grammar, audio, scenes | Learning | Seed 300 items, 20 scenes; content hash + status | [~] 30 items seeded; scenes pending |
+| P1-03 | Content schema: items, senses, grammar, audio, scenes | Learning | Seed 300 items, 20 scenes; content hash + status | [~] 100 items + 31 pack phrases seeded; 4 scenes; native review pending |
 | P1-04 | FSRS review engine | Learning | One card per (item, skill); due queue; grade route; tests | [~] FSRS-6 engine + server grade route done; JSON API and round-trip persistence tests pending |
 | P1-05 | Daily planner | Learning | 2/10/25-minute plans; review-first; 5–10 new cap | [x] 3/10/25-minute sessions, review-first ordering, 10-new/day cap |
 | P1-06 | Today / Review / You screens | Experience | Mobile-first; keyboard/IME; Korean `lang`; can-do artifact | [x] Today, Review, Progress, session complete, can-do artifacts |
@@ -163,7 +163,7 @@ P1-09 ─> P3 (adaptive/beta)
 | P0-09 Rate limiter | Platform | done | Thread-safe bounded limiter, per-endpoint, `Retry-After` |
 | P0-10 Errors | Platform | done | 404/415/500, request IDs, no raw exception leakage |
 | P0-11 Headers/auth | Platform | done | CSP, frame/referrer headers, optional basic auth |
-| P0-12 Tests/CI | Quality | done | 195 tests, ruff, empty-DB migration gate |
+| P0-12 Tests/CI | Quality | done | 399 tests, ruff, empty-DB migration gate |
 | P1-02/04/05/06 vertical slice | Learning/Experience | done | Local user, 30 seed items, FSRS review, 10-new/day cap, Today/Review/Progress screens |
 | P1-07 Onboarding + first word | Experience | done | Goal/time/experience/timezone, first spoken 안녕하세요, local recording |
 | P1-08 Hangul days 1–7 | Learning/Experience | done | 7 lessons, 88 drills, mobile tables, Korean font fallback |

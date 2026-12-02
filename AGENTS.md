@@ -28,6 +28,10 @@ FLASK_APP=run.py venv/bin/python -m flask seed-content
 FLASK_APP=run.py venv/bin/python -m flask seed-amharic
 FLASK_APP=run.py venv/bin/python -m flask generate-item-audio --language am
 FLASK_APP=run.py venv/bin/python -m flask generate-variant-audio --language am
+FLASK_APP=run.py venv/bin/python -m flask generate-paradigm-audio --language am
+FLASK_APP=run.py venv/bin/python -m flask generate-phrasebook-audio --language ko
+FLASK_APP=run.py venv/bin/python -m flask library-audit
+FLASK_APP=run.py venv/bin/python -m flask library-dedupe            # dry run
 ```
 
 `.env` is read at process start. **Restart the server after changing it.**
@@ -40,12 +44,18 @@ Never commit `.env`, `*.db`, `backups/`, `audio_output/`, or generated media.
 | `app/models.py` | Core tables (`Item`, `ReviewCard`, `ReviewLog`, learner state); imports the two model modules below for metadata |
 | `app/models_language.py` | Language, Script, LevelScale, Course/Deck, ItemForm/ItemGloss, Dictionary, TermCard |
 | `app/models_teacher.py` | TeacherSession, TeacherTurn, Drill, DrillAttempt |
-| `app/main/` | `main` blueprint split by surface: home, content, settings, system, translate, conversations, design |
+| `app/main/` | `main` blueprint split by surface: home, content, phrasebook, commands, settings, system, translate, conversations, design |
 | `app/learning/service.py` | Review queue, stats, streak, language resolution — every query is language-scoped |
 | `app/learning/dictionary.py` | Dictionary search, save-term, review-card handoff |
+| `app/learning/phrasebook.py` | Derived phrasebook rows: pack + deck + terms + lookups, register/addressee selection |
+| `app/learning/paradigm.py` | Verb-table registry; validates every pack grid at import |
+| `app/languages/paradigms.py` | Paradigm/Axis/Cell types; packs in `am_paradigms.py` / `ko_paradigms.py` |
+| `app/main/commands.py` | Language-scoped command-palette index (navigation, actions, phrases) |
+| `app/static/js/command_palette.js` | Global `⌘K` palette: fetch index, fuzzy match, recents, keyboard/a11y |
+| `app/learning/audit.py` | Read-only library/audio audit and the phrase dedupe plan |
 | `app/services/teacher.py` | Teacher engine, provider adapter, tool router, drill grading |
 | `app/teacher/routes.py` | Teacher HTTP/API surface and page |
-| `app/languages/` | Content packs and seeders (`ko` legacy, `am`) |
+| `app/languages/` | Content packs and seeders (`ko` legacy, `am`), curated variants, `common_phrases.py` |
 | `app/utils/text.py` | The one normalization/similarity/script helper |
 | `app/templates/`, `app/static/js/` | Server-rendered UI; one JS file per page |
 
@@ -71,7 +81,10 @@ load-bearing decision because FSRS is keyed by `(user, item, skill)`.
   was shown; triage through the CLI. Never auto-rewrite item text or audio from
   a report, and never infer `native_checked` from a model.
 - **TTS:** `gpt-audio-1.5` must *read* the text. Keep the literal-read guard in
-  `generate_audio`; a conversational reply is a bug, not audio.
+  `generate_audio`; a conversational reply or doubled read is a bug, not audio.
+- **Phrasebook is derived:** it reads `Item`, `Phrase`, `TermCard`, and
+  `common_phrases.py`; it never writes content or creates review cards. Keep
+  its queries language-scoped and its pack audio in `media-audit`/`media-gc`.
 - **Migrations:** never edit an applied migration. SQLite cannot batch-rebuild
   `phrase`/`item` while rows reference them with FKs on — use plain nullable
   `ADD COLUMN`, and add an old→new test that seeds referencing rows.
@@ -84,6 +97,10 @@ load-bearing decision because FSRS is keyed by `(user, item, skill)`.
 | New learner page | `app/main/` (or the owning blueprint) route under `/<lang_code>/` + template + JS + nav link + test |
 | Review/queue logic | `app/learning/service.py`, then tests in `tests/test_learning_loop.py` |
 | Dictionary/library | `app/learning/dictionary.py`, `app/main/content.py`, `templates/dictionary.html` |
+| Phrasebook | `app/languages/common_phrases.py` + `app/learning/phrasebook.py` + `app/main/phrasebook.py` + `templates/phrasebook.html` + `js/phrasebook.js` |
+| Verb table / conjugation | `app/languages/<code>_paradigms.py` + `app/learning/paradigm.py` + `app/main/verbs.py` + `templates/verbs.html` + `js/verbs.js` |
+| Command palette | `app/main/commands.py` + `templates/base.html` + `js/command_palette.js` + `css/style.css` |
+| Audio audit/cleanup | `app/learning/audit.py`, `app/learning/cli.py`, `app/utils/media.py` |
 | Teacher behavior/tool | `app/services/teacher.py` (`TOOL_SCHEMAS` + handler + `TOOL_HANDLERS`), route if new HTTP surface |
 | New language | `app/languages/<code>_content.py` + `seed.py` + CLI; no core edits |
 | New table | matching `models_*.py`, import in `app/models.py`, migration, CI table list |
@@ -98,10 +115,11 @@ load-bearing decision because FSRS is keyed by `(user, item, skill)`.
 - Reuse the existing classes: `page-head` (title + `?` help), `surface-card`,
   `help-tip` (native `<details>`), `empty-state`, `chip-row`, `learn-meta`.
 - Home is Today. Look up lives at `/<lang>/translate` (the route keeps its old
-  name). “My terms” is the saved-term library; keep it in the Words nav group
-  and on Today.
+  name). The Words group is Look up / Phrasebook / My terms: the phrasebook is
+  the reference view, “My terms” is the saved-term library. Keep both on Today.
 - Header groups are Learn / Practice / Words / Settings. Do not go back to a
-  flat list of eight links.
+  flat list of eight links. The global `⌘K` / `Ctrl+K` command palette is the
+  escape hatch; keep its trigger in the header and its index language-scoped.
 - Prefer an existing component and add it to `/design` when you introduce one.
 - Every control needs a visible `<label>` or `aria-label`; every icon button
   needs a name. Keep the skip link and the global focus-visible ring.

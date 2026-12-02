@@ -7,6 +7,7 @@ fails. A crash between the move and the commit can still leave an orphan; the
 ``media-gc`` CLI command exists to clean those up safely.
 """
 
+import hashlib
 import os
 import shutil
 import tempfile
@@ -102,6 +103,26 @@ def safe_audio_filename(text, prefix="", max_length=30):
     )
     cleaned = cleaned[:max_length] or "audio"
     return f"{prefix}{cleaned}"
+
+
+def content_audio_filename(prefix, language_code, text):
+    """A stable, content-addressed filename for one clip of ``text``.
+
+    The same text always lands on the same file, so regenerating a form cannot
+    orphan the previous clip, and two pages that show the same form share it.
+    """
+    digest = hashlib.sha256(f"{language_code}\0{text}".encode()).hexdigest()[:12]
+    return f"{prefix}_{language_code}_{digest}.mp3"
+
+
+def existing_audio_url(audio_dir, filename):
+    """Return the public URL when a stored clip exists and is non-empty."""
+    try:
+        if os.path.getsize(os.path.join(audio_dir, filename)) > 0:
+            return f"/static/audio/{filename}"
+    except OSError:
+        return None
+    return None
 
 
 def referenced_audio_filenames(*path_groups):

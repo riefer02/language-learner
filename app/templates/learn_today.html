@@ -113,6 +113,19 @@
   </section>
   {% endif %}
 
+  <section class="dash-card" aria-labelledby="dash-phrasebook-heading">
+    <div class="dash-card-head">
+      <div>
+        <p class="dash-eyebrow" id="dash-phrasebook-heading">Phrasebook</p>
+        <h3>{{ phrasebook_size }} phrases and terms</h3>
+      </div>
+      <a class="btn" href="{{ url_for('main.phrasebook') }}">Open phrasebook</a>
+    </div>
+    <p class="learn-meta">
+      Hello, good morning, how are you? Switch register and listen.
+    </p>
+  </section>
+
   <section class="dash-card" aria-labelledby="dash-terms-heading">
     <div class="dash-card-head">
       <div>

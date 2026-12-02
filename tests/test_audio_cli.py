@@ -50,6 +50,22 @@ def test_generate_item_audio_dry_run_does_not_write(app, runner):
     assert os.listdir(app.config["AUDIO_DIR"]) == []
 
 
+def test_generate_item_audio_can_target_one_item(app, runner):
+    with app.app_context():
+        first = _make_item("안녕하세요", "hello")
+        second = _make_item("감사합니다", "thank you")
+        db.session.add_all([first, second])
+        db.session.commit()
+        first_id, second_id = first.id, second.id
+
+    result = runner.invoke(args=["generate-item-audio", "--item", str(first_id)])
+
+    assert result.exit_code == 0
+    with app.app_context():
+        assert db.session.get(Item, first_id).audio_path
+        assert db.session.get(Item, second_id).audio_path is None
+
+
 def test_generate_item_audio_is_idempotent(app, runner):
     with app.app_context():
         db.session.add(_make_item())

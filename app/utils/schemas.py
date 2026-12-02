@@ -64,6 +64,17 @@ class VariantAudioRequest(BaseModel):
     text: str = Field(min_length=1, max_length=300)
 
 
+class ParadigmAudioRequest(BaseModel):
+    """A form is addressed by its place in a curated table, never by free text."""
+
+    model_config = ConfigDict(str_strip_whitespace=True, extra="ignore")
+
+    language: str = Field(min_length=2, max_length=8)
+    slug: str = Field(min_length=1, max_length=40)
+    row: str = Field(min_length=1, max_length=24)
+    column: str = Field(min_length=1, max_length=24)
+
+
 class GenericTranslationResponse(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="ignore")
 

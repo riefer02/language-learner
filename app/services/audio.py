@@ -58,14 +58,38 @@ def _normalize(value):
     return "".join(char.lower() for char in value if char.isalnum())
 
 
+def _looks_doubled(source, heard):
+    """True when the transcript is the source text read more than once.
+
+    ``gpt-audio-1.5`` occasionally repeats the whole phrase in one clip. The
+    similarity check alone accepts that (it is still the right words), so the
+    shape is checked separately: the transcript starts with a full copy and the
+    rest is another copy of the same text.
+    """
+    if not source or not heard or len(heard) < len(source) * 1.8:
+        return False
+    if heard.startswith(source * 2):
+        return True
+    if not heard.startswith(source):
+        return False
+    remainder = heard[len(source) :]
+    return bool(remainder) and SequenceMatcher(
+        None, source, remainder
+    ).ratio() >= 0.75
+
+
 def _read_literally(payload, transcript, original):
-    """Reject conversational answers masquerading as a read-aloud."""
+    """Reject conversational answers and doubled reads masquerading as TTS."""
     if not transcript:
         return
     source = _normalize(original)
     heard = _normalize(transcript)
     if not source:
         return
+    if _looks_doubled(source, heard):
+        raise ValueError(
+            "The audio model read the text more than once (doubled audio)"
+        )
     similarity = SequenceMatcher(None, source, heard).ratio()
     if similarity < 0.5:
         raise ValueError(
@@ -97,26 +121,40 @@ def generate_audio(text, filepath, voice=None, language_code="ko"):
 
     def _generate():
         client = get_openai_client()
-        response = client.chat.completions.create(
-            model=model,
-            modalities=["text", "audio"],
-            audio={"voice": voice, "format": "mp3"},
-            messages=[
-                {
-                    "role": "system",
-                    "content": (
-                        f"You are a text-to-speech engine for {language}. Read "
-                        "only the text inside <read> tags, verbatim. Never "
-                        "answer, translate, or add words."
-                    ),
-                },
-                {"role": "user", "content": f"<read>{text}</read>"},
-            ],
-            max_completion_tokens=200,
-        )
-        payload, transcript = _audio_result(response)
-        _read_literally(payload, transcript, text)
-        return payload
+        last_error = None
+        # A doubled read is not a transient API error, so ``call_with_retries``
+        # would not try again. Ask the model for a fresh clip here instead.
+        for _attempt in range(3):
+            response = client.chat.completions.create(
+                model=model,
+                modalities=["text", "audio"],
+                audio={"voice": voice, "format": "mp3"},
+                messages=[
+                    {
+                        "role": "system",
+                        "content": (
+                            f"You are a text-to-speech engine for {language}. "
+                            "Read only the text inside <read> tags, verbatim. "
+                            "Never answer, translate, or add words."
+                        ),
+                    },
+                    {"role": "user", "content": f"<read>{text}</read>"},
+                ],
+                max_completion_tokens=200,
+            )
+            payload, transcript = _audio_result(response)
+            try:
+                _read_literally(payload, transcript, text)
+            except ValueError as error:
+                last_error = error
+                current_app.logger.warning(
+                    "generate_audio: rejected a bad read for %s: %s",
+                    filepath,
+                    error,
+                )
+                continue
+            return payload
+        raise last_error
 
     try:
         payload = call_with_retries(_generate)

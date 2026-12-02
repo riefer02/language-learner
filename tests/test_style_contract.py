@@ -53,6 +53,20 @@ def test_raw_pixels_do_not_grow():
     assert len(re.findall(r"(?<![\w-])\d+px", outside)) <= MAX_RAW_PX
 
 
+def test_nav_submenu_outranks_the_generic_site_nav_list():
+    """The Words dropdown must be a grid, not the site-nav flex row.
+
+    ``.site-nav ul`` sets display:flex and has higher specificity than a bare
+    ``.nav-submenu``; losing this selector would make the three Words links sit
+    side by side and wrap their labels.
+    """
+    css = CSS_PATH.read_text()
+    match = re.search(r"\.site-nav \.nav-submenu\s*\{([^}]*)\}", css)
+
+    assert match is not None
+    assert "display: grid" in match.group(1)
+
+
 def test_no_hardcoded_asset_versions():
     for template in TEMPLATE_DIR.glob("*.html"):
         stripped = template.read_text().replace("?v={{ asset_version }}", "")

@@ -1,6 +1,7 @@
 """CLI commands for the learning loop."""
 
 import json
+import os
 import uuid
 from datetime import UTC, datetime
 
@@ -81,6 +82,173 @@ def register_learning_cli(app):
             ).count(),
         }
         click.echo(json.dumps(payload, indent=2))
+
+    @app.cli.command("library-audit")
+    @click.option("--json", "as_json", is_flag=True, help="Emit machine-readable JSON.")
+    def library_audit_command(as_json):
+        """Report duplicate lookups, item duplicates, and suspicious audio.
+
+        This is read-only. It never calls a model and never deletes a file.
+        """
+        from app.languages.common_phrases import (
+            all_phrasebook_audio_filenames,
+        )
+        from app.languages.variants import all_variant_audio_filenames
+        from app.learning.audit import audit_library
+        from app.models import Conversation, Item, Phrase
+        from app.models_language import Language
+        from app.services.paradigm_audio import all_paradigm_audio_filenames
+        from app.utils.media import referenced_audio_filenames
+
+        items = Item.query.order_by(Item.id.asc()).all()
+        phrases = Phrase.query.order_by(Phrase.id.asc()).all()
+        language_codes = {
+            language.id: language.code for language in Language.query.all()
+        }
+        referenced = referenced_audio_filenames(
+            [phrase.audio_path for phrase in phrases],
+            [row[0] for row in db.session.query(Conversation.audio_path).all()],
+            [item.audio_path for item in items],
+            all_variant_audio_filenames(current_app.config["AUDIO_DIR"]),
+            all_phrasebook_audio_filenames(current_app.config["AUDIO_DIR"]),
+            all_paradigm_audio_filenames(current_app.config["AUDIO_DIR"]),
+        )
+        report = audit_library(
+            items,
+            phrases,
+            language_codes,
+            current_app.config["AUDIO_DIR"],
+            referenced,
+        )
+
+        if as_json:
+            click.echo(json.dumps(report, indent=2, ensure_ascii=False))
+            return
+
+        duplicate_phrase_rows = sum(
+            len(group["ids"]) - 1 for group in report["phrases"]["duplicate_groups"]
+        )
+        duplicate_item_rows = sum(
+            len(group["ids"]) - 1 for group in report["items"]["duplicate_groups"]
+        )
+        click.echo(
+            f"Items: {report['items']['total']} "
+            f"({report['items']['without_audio']} without audio, "
+            f"{report['items']['unchecked']} not native-checked)"
+        )
+        click.echo(f"Lookups: {report['phrases']['total']} saved phrase(s)")
+        click.echo(
+            f"Duplicate lookups: {len(report['phrases']['duplicate_groups'])} "
+            f"group(s), {duplicate_phrase_rows} extra row(s)"
+        )
+        for group in report["phrases"]["duplicate_groups"]:
+            click.echo(
+                f"  keep #{group['keeper_id']}: {group['source_text']} → "
+                f"{group['target_text']} (ids {group['ids']})"
+            )
+        click.echo(
+            f"Duplicate items: {len(report['items']['duplicate_groups'])} "
+            f"group(s), {duplicate_item_rows} extra row(s)"
+        )
+        for group in report["items"]["duplicate_groups"]:
+            click.echo(
+                f"  keep #{group['keeper_id']}: {group['text']} "
+                f"(ids {group['ids']}, glosses {group['glosses']})"
+            )
+
+        audio = report["audio"]
+        click.echo(
+            f"Audio: {audio['referenced']} referenced, "
+            f"{len(audio['orphans'])} orphaned, "
+            f"{len(audio['missing'])} missing"
+        )
+        for name in audio["orphans"]:
+            click.echo(f"  orphan  {name}")
+        for name in audio["missing"]:
+            click.echo(f"  missing {name}")
+        if audio["identical_files"]:
+            click.echo(
+                f"Identical audio: {len(audio['identical_files'])} group(s)"
+            )
+            for names in audio["identical_files"]:
+                click.echo(f"  same bytes: {', '.join(names)}")
+        if audio["duration_outliers"]:
+            click.echo(
+                f"Suspicious duration: {len(audio['duration_outliers'])} clip(s)"
+            )
+            for entry in audio["duration_outliers"]:
+                click.echo(
+                    f"  {entry['label']}: {entry['duration']:.2f}s "
+                    f"(peer median {entry['typical_duration']:.2f}s)"
+                )
+
+    @app.cli.command("library-dedupe")
+    @click.option(
+        "--apply",
+        is_flag=True,
+        help="Delete duplicate rows. Without this flag the command is a dry run.",
+    )
+    @click.option(
+        "--language",
+        "language_code",
+        default=None,
+        help="Only lookups in this language code (e.g. ko, am).",
+    )
+    def library_dedupe_command(apply, language_code):
+        """Merge duplicate saved lookups, keeping the oldest usable row.
+
+        Audio is not deleted here; run ``flask media-gc`` afterwards to remove
+        the clips that no longer have a row.
+        """
+        from app.learning.audit import dedupe_phrases
+        from app.models import ConversationLine, Phrase
+
+        query = Phrase.query
+        if language_code:
+            language = Language.query.filter_by(code=language_code).first()
+            if language is None:
+                raise click.ClickException(
+                    f"Unknown language code: {language_code}"
+                )
+            query = query.filter(Phrase.target_language_id == language.id)
+        phrases = query.order_by(Phrase.id.asc()).all()
+
+        plan, stats = dedupe_phrases(
+            phrases,
+            current_app.config["AUDIO_DIR"],
+            ConversationLine,
+            apply=apply,
+        )
+        if not plan:
+            click.echo("No duplicate lookups.")
+            return
+
+        for entry in plan:
+            keeper = entry["keeper"]
+            loser_ids = [phrase.id for phrase in entry["losers"]]
+            click.echo(
+                f"keep #{keeper.id}: {keeper.source_text} → "
+                f"{keeper.target_text}; merge ids {loser_ids}"
+            )
+            for loser in entry["losers"]:
+                if loser.audio_path and loser.audio_path != keeper.audio_path:
+                    click.echo(
+                        f"  audio left for media-gc: "
+                        f"{loser.audio_path.rsplit('/', 1)[-1]}"
+                    )
+
+        if apply:
+            click.echo(
+                f"Removed {stats['removed']} duplicate row(s); "
+                f"repointed {stats['repointed']} conversation line(s). "
+                "Run `flask media-gc` to delete the orphaned audio."
+            )
+        else:
+            click.echo(
+                f"Dry run: {len(plan)} group(s) would lose "
+                f"{sum(len(entry['losers']) for entry in plan)} row(s). "
+                "Re-run with --apply to merge them."
+            )
 
     @app.cli.command("content-reports")
     @click.option(
@@ -226,7 +394,16 @@ def register_learning_cli(app):
         default=None,
         help="Only items in this language code (e.g. ko, am).",
     )
-    def generate_item_audio(limit, voice, force, dry_run, language_code):
+    @click.option(
+        "--item",
+        "item_ids",
+        multiple=True,
+        type=int,
+        help="Only regenerate these item IDs (repeat the flag for more).",
+    )
+    def generate_item_audio(
+        limit, voice, force, dry_run, language_code, item_ids
+    ):
         """Pre-generate cached audio for review items.
 
         This is intentionally a separate, explicit command: it spends API
@@ -240,10 +417,14 @@ def register_learning_cli(app):
                     f"Unknown language code: {language_code}"
                 )
             query = query.filter(Item.language_id == language.id)
+        if item_ids:
+            query = query.filter(Item.id.in_(item_ids))
+        # Naming an item is an explicit request to redo it, so it overrides the
+        # "only items without audio" default.
         items = [
             item
             for item in query.order_by(Item.id.asc()).all()
-            if force or not item.audio_path
+            if force or item_ids or not item.audio_path
         ]
         if limit and limit > 0:
             items = items[:limit]
@@ -401,3 +582,208 @@ def register_learning_cli(app):
             ) from error
 
         click.echo(f"Generated audio for {generated} form(s).")
+
+    @app.cli.command("generate-paradigm-audio")
+    @click.option("--limit", default=0, type=int, help="Only process N forms.")
+    @click.option("--voice", default=None, help="Override the configured TTS voice.")
+    @click.option(
+        "--force",
+        is_flag=True,
+        help="Regenerate audio even when a stored file already exists.",
+    )
+    @click.option(
+        "--dry-run",
+        is_flag=True,
+        help="List what would be generated without calling the API.",
+    )
+    @click.option(
+        "--language",
+        "language_code",
+        default=None,
+        help="Only forms in this language code (e.g. ko, am).",
+    )
+    def generate_paradigm_audio_command(
+        limit, voice, force, dry_run, language_code
+    ):
+        """Pre-generate audio for every form in the verb tables.
+
+        Forms are keyed by their text, so duplicates across verbs share one
+        clip. The page also generates a missing clip on first press.
+        """
+        from app.learning.paradigm import VERB_TABLES
+        from app.services.paradigm_audio import (
+            generate_paradigm_audio,
+            paradigm_audio_url,
+        )
+
+        if language_code:
+            tables = VERB_TABLES.get(language_code)
+            if tables is None:
+                raise click.ClickException(
+                    f"No verb tables for: {language_code}"
+                )
+            packs = [tables]
+        else:
+            packs = [VERB_TABLES[code] for code in sorted(VERB_TABLES)]
+
+        audio_dir = current_app.config["AUDIO_DIR"]
+        candidates = []
+        for tables in packs:
+            seen = set()
+            for paradigm in tables.paradigms:
+                for cell in paradigm.cells:
+                    if cell.text in seen:
+                        continue
+                    seen.add(cell.text)
+                    if not force and paradigm_audio_url(
+                        audio_dir, tables.language_code, cell.text
+                    ):
+                        continue
+                    candidates.append((tables.language_code, cell.text))
+
+        if limit and limit > 0:
+            candidates = candidates[:limit]
+
+        if not candidates:
+            click.echo("No verb-table audio needs generation.")
+            return
+
+        if dry_run:
+            click.echo(
+                f"Dry run: would generate {len(candidates)} form(s)."
+            )
+            for code, text in candidates:
+                click.echo(f"  {code}: {text}")
+            return
+
+        voice = voice or current_app.config.get("TTS_VOICE_1", "onyx")
+        generated = 0
+        try:
+            for code, text in candidates:
+                path = generate_paradigm_audio(
+                    code, text, voice=voice, force=force
+                )
+                generated += 1
+                click.echo(f"  {code}: {text} → {path}")
+        except Exception as error:
+            current_app.logger.exception("Verb-table audio generation failed")
+            raise click.ClickException(
+                f"Verb-table audio failed after {generated} form(s): {error}"
+            ) from error
+
+        click.echo(f"Generated audio for {generated} form(s).")
+
+    @app.cli.command("generate-phrasebook-audio")
+    @click.option(
+        "--language",
+        "language_code",
+        default=None,
+        help="Only this language code (e.g. ko). Defaults to every pack.",
+    )
+    @click.option("--limit", default=0, type=int, help="Only generate N clips.")
+    @click.option("--voice", default=None, help="Override the configured TTS voice.")
+    @click.option(
+        "--force",
+        is_flag=True,
+        help="Regenerate clips even when the stable file already exists.",
+    )
+    @click.option(
+        "--default-only",
+        is_flag=True,
+        help="Only the default register for each phrase.",
+    )
+    @click.option(
+        "--dry-run",
+        is_flag=True,
+        help="List what would be generated without calling the API.",
+    )
+    def generate_phrasebook_audio_command(
+        language_code, limit, voice, force, default_only, dry_run
+    ):
+        """Pre-generate stable audio for the common-phrase pack.
+
+        Files are content-addressed (``phrase_<lang>_<hash>.mp3``), so a phrase
+        keeps one clip across page loads and phrasebook rows. This spends API
+        credits and is never run by the app at startup.
+        """
+        from app.languages.common_phrases import (
+            COMMON_PHRASES,
+            phrasebook_audio_filename,
+        )
+        from app.languages.variants import REGISTER_CHOICES
+
+        codes = (
+            [language_code]
+            if language_code
+            else sorted(COMMON_PHRASES.keys())
+        )
+        audio_dir = current_app.config["AUDIO_DIR"]
+
+        def exists(path):
+            try:
+                return os.path.getsize(path) > 0
+            except OSError:
+                return False
+
+        candidates = []
+        for code in codes:
+            entries = COMMON_PHRASES.get(code, [])
+            default_register = (
+                REGISTER_CHOICES.get(code, [("", "")])[0][0]
+            )
+            for entry in entries:
+                forms = entry["forms"]
+                if default_only:
+                    selected = forms.get(default_register)
+                    form_values = [selected] if selected else []
+                else:
+                    form_values = list(forms.values())
+                for form in form_values:
+                    text = form["text"]
+                    if "…" in text or "..." in text:
+                        # Placeholder rows are for the learner to complete.
+                        continue
+                    filename = phrasebook_audio_filename(code, text)
+                    path = os.path.join(audio_dir, filename)
+                    if not force and exists(path):
+                        continue
+                    candidates.append((code, entry["label"], text, filename))
+
+        if limit and limit > 0:
+            candidates = candidates[:limit]
+
+        if not candidates:
+            click.echo("No phrasebook audio needs generation.")
+            return
+
+        if dry_run:
+            click.echo(
+                f"Dry run: would generate {len(candidates)} clip(s)."
+            )
+            for code, label, text, filename in candidates:
+                click.echo(f"  {code}: {label} — {text} → {filename}")
+            return
+
+        voice = voice or current_app.config.get("TTS_VOICE_1", "onyx")
+        batch = AudioBatch(current_app.config["MEDIA_TMP_DIR"])
+        generated = 0
+        try:
+            for code, label, text, filename in candidates:
+                staged = batch.path(filename)
+                generate_audio(
+                    text, staged, voice=voice, language_code=code
+                )
+                batch.commit_to(audio_dir, [(staged, filename)])
+                generated += 1
+                click.echo(f"  {code}: {label} → {filename}")
+        except Exception as error:
+            current_app.logger.exception(
+                "Phrasebook audio generation failed"
+            )
+            raise click.ClickException(
+                f"Phrasebook audio failed after {generated} clip(s): {error}"
+            ) from error
+        finally:
+            batch.cleanup()
+
+        click.echo(f"Generated {generated} phrasebook clip(s).")

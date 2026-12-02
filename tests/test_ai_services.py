@@ -530,6 +530,63 @@ def test_generate_audio_rejects_blank_text(app):
         audio_service.generate_audio("   ", "/tmp/never-written.mp3")
 
 
+class FakeTranscribedAudioClient:
+    """Audio client that also returns the transcript the guard checks."""
+
+    def __init__(self, transcripts):
+        self.transcripts = list(transcripts)
+        self.calls = []
+        self.chat = SimpleNamespace(
+            completions=SimpleNamespace(create=self._create)
+        )
+
+    def _create(self, **kwargs):
+        self.calls.append(kwargs)
+        transcript = self.transcripts.pop(0)
+        audio = SimpleNamespace(
+            data=base64.b64encode(b"ID3-fake-audio").decode("ascii"),
+            transcript=transcript,
+        )
+        return SimpleNamespace(
+            choices=[SimpleNamespace(message=SimpleNamespace(audio=audio))]
+        )
+
+
+def test_generate_audio_retries_a_doubled_read(app, tmp_path):
+    fake = FakeTranscribedAudioClient(["hello hello", "hello"])
+    app.extensions["openai_client"] = fake
+    path = tmp_path / "line.mp3"
+
+    with app.app_context():
+        audio_service.generate_audio("hello", str(path))
+
+    assert len(fake.calls) == 2
+    assert path.read_bytes() == b"ID3-fake-audio"
+
+
+def test_generate_audio_fails_after_three_doubled_reads(app, tmp_path):
+    fake = FakeTranscribedAudioClient(["hello hello"] * 3)
+    app.extensions["openai_client"] = fake
+    path = tmp_path / "line.mp3"
+
+    with app.app_context(), pytest.raises(ValueError, match="more than once"):
+        audio_service.generate_audio("hello", str(path))
+
+    assert len(fake.calls) == 3
+    assert not path.exists()
+
+
+def test_generate_audio_accepts_a_text_that_is_naturally_repeated(app, tmp_path):
+    fake = FakeTranscribedAudioClient(["no no"])
+    app.extensions["openai_client"] = fake
+    path = tmp_path / "line.mp3"
+
+    with app.app_context():
+        audio_service.generate_audio("no no", str(path))
+
+    assert len(fake.calls) == 1
+
+
 def test_translate_amharic_female_prompt(app):
     fake = FakeOpenAIClient(
         [

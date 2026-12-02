@@ -1,0 +1,226 @@
+{% extends "base.html" %}
+{% block title %} - Phrasebook{% endblock %}
+{% block content %}
+{% from "_macros.html" import page_help %}
+<div
+  class="phrasebook"
+  data-language="{{ language.code }}"
+  data-tts-lang="{{ tts_language }}"
+>
+  <div class="page-head">
+    <div>
+      <p class="learn-eyebrow">Phrasebook</p>
+      <h2>{{ language.name }} phrases.</h2>
+      <p class="learn-meta">
+        Common phrases, your saved lookups, and the deck in one place. Choose a
+        form and every row follows.
+      </p>
+    </div>
+    {% call page_help("kiku-help-phrasebook", "How the phrasebook works") %}
+      <h3>How the phrasebook works</h3>
+      <p>
+        Every row is one meaning. The controls at the top choose which recorded
+        form is shown: formal, everyday, casual, and for Amharic who you are
+        speaking to. A row that has no form for that choice shows the closest
+        one and says so.
+      </p>
+      <p>
+        Korean chooses register; Amharic also chooses who you are speaking to.
+        A form that works for everyone stays under Anyone.
+      </p>
+      <p>
+        This is reference content. Nothing here joins your review queue by
+        itself, so you can browse without making 90 new cards. Save a word from
+        Find words or Teacher when you want it scheduled.
+      </p>
+      <p>
+        All pack phrases are starter content, not native-checked recordings.
+        Play the clip and judge it yourself before you rely on it.
+      </p>
+    {% endcall %}
+  </div>
+
+  <form
+    class="phrasebook-toolbar"
+    method="get"
+    action="{{ url_for('main.phrasebook') }}"
+    role="search"
+  >
+    <div class="phrasebook-search">
+      <label class="sr-only" for="phrasebook-q">Search phrases</label>
+      <input
+        id="phrasebook-q"
+        name="q"
+        type="search"
+        value="{{ q }}"
+        placeholder="Search English, {{ language.name }}, or romanization"
+        aria-keyshortcuts="/"
+        autocomplete="off"
+      />
+      <input type="hidden" name="register" value="{{ register }}" />
+      <input type="hidden" name="addressee" value="{{ addressee }}" />
+      <button type="submit" class="btn">Search</button>
+    </div>
+
+    {% if register_choices %}
+    <div class="phrasebook-control">
+      <span class="phrasebook-control-label" id="phrasebook-register-label">
+        Say it as
+      </span>
+      <div
+        class="phrasebook-choices"
+        role="group"
+        aria-labelledby="phrasebook-register-label"
+      >
+        {% for value, label in register_choices %}
+        <a
+          class="phrasebook-choice{% if register == value %} is-active{% endif %}"
+          href="?register={{ value }}&addressee={{ addressee }}{% if q %}&q={{ q }}{% endif %}"
+          data-register="{{ value }}"
+          aria-current="{{ 'true' if register == value else 'false' }}"
+          >{{ label }}</a
+        >
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% if addressee_choices %}
+    <div class="phrasebook-control">
+      <span class="phrasebook-control-label" id="phrasebook-addressee-label">
+        Speaking to
+      </span>
+      <div
+        class="phrasebook-choices"
+        role="group"
+        aria-labelledby="phrasebook-addressee-label"
+      >
+        {% for value, label in addressee_choices %}
+        <a
+          class="phrasebook-choice{% if addressee == value %} is-active{% endif %}"
+          href="?register={{ register }}&addressee={{ value }}{% if q %}&q={{ q }}{% endif %}"
+          data-addressee="{{ value }}"
+          aria-current="{{ 'true' if addressee == value else 'false' }}"
+          >{{ label }}</a
+        >
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="phrasebook-tools">
+      <label class="phrasebook-toggle">
+        <input type="checkbox" id="phrasebook-roman-toggle" />
+        Hide romanization
+      </label>
+      <label class="phrasebook-toggle">
+        <input type="checkbox" id="phrasebook-compact-toggle" />
+        Compact rows
+      </label>
+      <button type="button" class="btn" id="phrasebook-play-all">
+        Play all
+      </button>
+    </div>
+  </form>
+
+  <p class="learn-meta phrasebook-count" id="phrasebook-status" role="status">
+    {{ visible_count }} phrase{% if visible_count != 1 %}s{% endif %}
+  </p>
+  <p class="learn-meta phrasebook-starter-note">
+    Starter content, not native-checked. Listen before you rely on it.
+  </p>
+
+  {% if groups|length > 1 %}
+  <nav class="chip-row phrasebook-jump" aria-label="Jump to a category">
+    {% for category, group in groups %}
+    <a
+      class="chip"
+      href="#cat-{{ category|lower|replace(' ', '-')|replace('&', '')|replace('--', '-') }}"
+      data-category-target="cat-{{ category|lower|replace(' ', '-')|replace('&', '')|replace('--', '-') }}"
+      {% if category not in visible_categories %}hidden{% endif %}
+      >{{ category }} <span class="learn-meta">{{ group|length }}</span></a
+    >
+    {% endfor %}
+  </nav>
+  {% endif %}
+
+  {% if groups %}
+  <div id="phrasebook-groups">
+    {% for category, group in groups %}
+    {% set group_state = namespace(visible=false) %}
+    {% for row in group %}
+      {% if row.key in matched_keys %}{% set group_state.visible = true %}{% endif %}
+    {% endfor %}
+    <section
+      class="phrasebook-group"
+      id="cat-{{ category|lower|replace(' ', '-')|replace('&', '')|replace('--', '-') }}"
+      data-category="{{ category }}"
+      {% if not group_state.visible %}hidden{% endif %}
+    >
+      <h3 class="phrasebook-category">{{ category }}</h3>
+      <ul class="phrasebook-list">
+        {% for row in group %}
+        <li
+          class="phrasebook-row"
+          data-row="{{ row.key }}"
+          data-search="{{ row.search }}"
+          {% if row.key not in matched_keys %}hidden{% endif %}
+        >
+          <div class="phrasebook-main">
+            <p class="phrasebook-label">
+              {{ row.label }}
+              {% if row.saved %}<span class="phrasebook-saved">Saved</span>{% endif %}
+            </p>
+            <p class="phrasebook-target" lang="{{ language.code }}" data-target>
+              {{ row.selected.text }}
+            </p>
+            <p class="phrasebook-roman" lang="en" data-roman>
+              {{ row.selected.transliteration }}
+            </p>
+            {% if row.notes %}
+            <p class="phrasebook-note">{{ row.notes }}</p>
+            {% endif %}
+          </div>
+          <div class="phrasebook-actions">
+            <button
+              type="button"
+              class="phrasebook-play"
+              data-play
+              data-audio="{{ row.selected.audio or '' }}"
+              data-text="{{ row.selected.text }}"
+              aria-label="Play {{ row.label }}"
+            >
+              ▶
+            </button>
+            <span class="phrasebook-match" data-match>
+              {% if row.match != "exact" %}Closest form{% endif %}
+            </span>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endfor %}
+  </div>
+  <p
+    class="learn-meta"
+    id="phrasebook-empty"
+    {% if visible_count %}hidden{% endif %}
+  >
+    No phrases match that search.
+  </p>
+  {% else %}
+  <div class="empty-state">
+    <h3>No phrases yet</h3>
+    <p>
+      Look up a phrase to add it here, or switch language from the header to
+      browse that deck.
+    </p>
+  </div>
+  {% endif %}
+</div>
+<script type="application/json" id="phrasebook-data">{{ rows|tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/phrasebook.js') }}?v={{ asset_version }}"></script>
+{% endblock %}

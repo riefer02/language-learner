@@ -453,6 +453,27 @@ def test_translate_api_defaults_to_the_everyday_polite_register(client):
     assert response.get_json()["register"] == "polite"
 
 
+def test_translate_api_reuses_an_identical_lookup(client, app):
+    from app.models import Phrase
+    from app.utils import caching
+
+    caching._cache.clear()
+    client.get("/ko/learn")
+
+    first = client.post("/api/translate", json={"text": "Good morning"})
+    # Force the translation model to run again; the saved lookup must still be
+    # reused rather than duplicated with a second audio file.
+    caching._cache.clear()
+    second = client.post("/api/translate", json={"text": "Good morning"})
+
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert first.get_json()["uuid"] == second.get_json()["uuid"]
+    with app.app_context():
+        assert Phrase.query.count() == 1
+    assert len(os.listdir(app.config["AUDIO_DIR"])) == 1
+
+
 def test_phrase_url_renders_a_saved_result_without_translating(client, app):
     from app.models import Phrase
     from app.utils import caching

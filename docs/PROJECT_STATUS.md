@@ -1,9 +1,10 @@
-# Project Status — 25 November 2026
+# Project Status — 1 December 2026
 
 **Verdict:** a working single-user alpha with a real-time Korean voice teacher,
-a Korean + Amharic review core, a dictionary and personal term library, and a
-fidel bootcamp. Not ready for public use: no accounts, no pronunciation scoring,
-and Amharic speech is unsupported by the current provider.
+a Korean + Amharic review core, a dictionary and personal term library, a
+prebuilt common-phrase pack with a register/addressee phrasebook, and a fidel
+bootcamp. Not ready for public use: no accounts, no pronunciation scoring, and
+Amharic speech is unsupported by the current provider.
 
 Current architecture: [`ARCHITECTURE.md`](ARCHITECTURE.md). Decisions:
 [`architecture/00-decision-2026-11-23.md`](architecture/00-decision-2026-11-23.md).
@@ -18,12 +19,14 @@ Current architecture: [`ARCHITECTURE.md`](ARCHITECTURE.md). Decisions:
 ## What works today
 
 - English → Korean translation via `gpt-4.1-nano`, with validated structured output
-- Korean TTS via OpenAI `tts-1` (single voice, or two voices in conversations)
+- TTS via OpenAI `gpt-audio-1.5` (single voice, or two voices in conversations)
 - Saved phrase library with pagination and audio playback
+- **Phrasebook:** `/<lang>/phrasebook` groups the prebuilt Korean pack, deck rows, saved terms, and lookups by meaning; register/addressee controls, search, romanization, and one-at-a-time or Play all audio
+- **Command palette:** `⌘K` / `Ctrl+K` on every page searches navigation, actions, and language-scoped phrases; it can open a filtered phrasebook or start a review without a detour
 - Short 2–4 line conversation generation with per-line and merged audio
 - **Onboarding:** goal, daily time, experience, timezone, and a first spoken 안녕하세요 with local-only recording
 - **Learn loop:** `/learn` today view, `/learn/review` retrieval card, 1–4 grading, FSRS-6 scheduling, review log, and time-boxed 3/10/25-minute sessions
-- **Seed deck:** 30 hand-curated Korean items (survival phrases, core nouns, five grammar patterns), one review card per item
+- **Seed decks:** 30 hand-curated Korean items (survival phrases, core nouns, five grammar patterns) and 70 Amharic items, with a review card per item; all 100 items have a generated clip
 - **Daily new-card cap:** 10 new cards per day; review cards are always prioritized
 - **Hangul bootcamp:** seven lessons (letters, vowels/blocks, batchim, double batchim, signs/menus/numbers, connected speech, final reading check) with 88 interactive drills
 - **Mission scenes:** four scripted roleplays (café, directions, pharmacy, workplace intro) with tolerant answer matching, hints, resumable progress, voice answers, and a debrief that adds three chunks to the review deck
@@ -37,8 +40,10 @@ Current architecture: [`ARCHITECTURE.md`](ARCHITECTURE.md). Decisions:
 - **Progress view:** skill breakdown, last-7-days activity, 7+/30+ day delayed-retention signal, can-do proof, recent reviews, practiced-card count
 - **Local single-user mode:** a local `User` row scopes profile, review cards, and logs; real accounts are next
 - CLI translation/TTS tool (`hangul.py`)
-- `flask seed-content`, `flask media-audit`, `flask media-gc`
-- **195 automated tests**, ruff clean, CI with an empty-database migration gate and push-schema assertions
+- `flask seed-content`, `flask seed-amharic`, `flask generate-item-audio`,
+  `flask generate-phrasebook-audio`, `flask media-audit`, `flask media-gc`,
+  `flask library-audit`, `flask library-dedupe`
+- **404 automated tests**, ruff clean, CI with an empty-database migration gate and push-schema assertions
 
 ## What changed in Phase 0
 
@@ -92,6 +97,9 @@ Current architecture: [`ARCHITECTURE.md`](ARCHITECTURE.md). Decisions:
 |---|
 | ![Settings](screenshots/settings.png) |
 
+The Phrasebook (`/<lang>/phrasebook`) shipped on 1 December 2026; a screenshot
+will be added when the next browser pass runs.
+
 ## What still does not exist
 
 - Real user accounts, sessions, OAuth, and per-user data isolation (local single-user only)
@@ -99,22 +107,22 @@ Current architecture: [`ARCHITECTURE.md`](ARCHITECTURE.md). Decisions:
 - Placement test and an adaptive starting point (onboarding captures self-report only)
 - Hangul typing drills and timed fluency coaching (the 7-lesson decoding curriculum is complete)
 - Phoneme-level pronunciation scoring, prosody feedback, and calibrated L2 ASR (current checks are transcript-based)
-- Native-reviewed audio for the seed deck, Sound Gym, and scene characters (browser TTS is a stopgap)
+- Native review of the 250 generated clips (audio exists, but most content is still starter/unchecked)
 - Branching scene state and adaptive difficulty (scenes are scripted, 3 steps each)
-- Native-reviewed character audio for scenes (browser TTS is a stopgap)
-- Fuller grammar reference: parsed examples, register notes, and contrast pages beyond short item notes
+- Grammar reference beyond the verb tables: parsed examples, register notes, and contrast pages
 - Streak repair, vacation mode, and a flexible habit system (a basic day streak exists)
 - A full offline review queue (the PWA currently caches the shell and an offline fallback, not review data)
-- Content pipeline: 30 items, 7 Hangul lessons, and 4 scenes only; no 20-scene library, no native review queue, no audio for seed items
+- Content pipeline beyond 30 Korean items, 70 Amharic items, 31 pack phrases, 7 Hangul lessons, and 4 scenes; no native review queue or 20-scene library
 - Speech/TTS cost controls beyond caching (no per-user budget)
 - Postgres/Redis/multi-worker production setup
+- Saving a phrasebook row directly to review (the view is reference-only today)
 
 ## Top risks
 
-1. Content quality and breadth: 30 items is a demo, not a curriculum.
+1. Content quality and breadth: 100 items and 31 pack phrases are starter content, not a native-reviewed curriculum.
 2. Single-user local mode; real accounts and per-user isolation are required before a public beta.
-3. No native audio on seed items; browser speech synthesis is a temporary fallback.
-4. Single-user local mode; auth and data isolation are required before any public deployment.
+3. Generated audio exists for every item, but pronunciation, register, and addressee accuracy are not native-reviewed.
+4. Amharic speech and transcription remain a provider gap; the teacher is Korean-first.
 5. Transcript matching is useful evidence, not pronunciation scoring; phoneme/prosody feedback is still the hardest differentiator to build.
 6. Reminder delivery needs a cron worker and HTTPS in production; the in-app loop works without it.
 
@@ -127,6 +135,7 @@ Current architecture: [`ARCHITECTURE.md`](ARCHITECTURE.md). Decisions:
 - **Korean pedagogy:** [`research/03-korean-pedagogy.md`](research/03-korean-pedagogy.md)
 - **Competitive teardown:** [`research/04-competitive-teardown.md`](research/04-competitive-teardown.md)
 - **Architecture and AI:** [`research/05-tech-and-ai.md`](research/05-tech-and-ai.md)
+- **Frontend and command palette (Dec 2026):** [`research/13-frontend-command-palette-2026.md`](research/13-frontend-command-palette-2026.md)
 
 **Immediate next sprint:** rotate the exposed key and run `flask generate-item-audio` → add phoneme evidence (Azure/SpeechSuper) behind the existing speech interface → real accounts + Postgres → 20 alpha users and a `flask metrics` review. Deploy `flask send-reminders` on a 5–15 minute cron once HTTPS is available.
 
@@ -1051,3 +1060,136 @@ learner’s content, and the suggested line was *“Sorry, I cannot speak Amhari
 - Root cause of the mismatched transcript remains the provider gap: Gemini’s
   realtime transcription does not accept `am`. The model hears the audio; only
   the on-screen transcript and the hint read the guess.
+
+### Library audit and duplicate cleanup (1 December 2026)
+
+Repeated lookups were append-only, so the same phrase could be saved (and paid
+for) again. `gpt-audio-1.5` also occasionally reads the whole phrase twice in
+one clip, which the old literal-read guard accepted because the words were
+still correct.
+
+- **Repeated lookups now reuse the first row.** `/api/translate` matches on
+  normalized source/target text plus register and addressee, and repairs a row
+  whose clip was deleted instead of creating another copy. Future “good
+  morning” lookups no longer add a phrase or a file.
+- **Doubled reads are rejected.** The TTS guard detects a transcript shaped as
+  `source + source` and asks for a fresh clip up to three times; if every clip
+  is doubled it fails loudly instead of saving it. A genuinely repeated phrase
+  (`no no`) still passes.
+- **New `flask library-audit`** (read-only, `--json` available) reports
+  duplicate lookups and items, missing/orphan audio, identical audio bytes, and
+  clips much longer than same-language peers of similar text length.
+- **New `flask library-dedupe`** is a dry run unless `--apply` is passed. It
+  keeps the oldest usable lookup, repoints conversation lines at the keeper,
+  deletes the extra rows, and leaves audio for `flask media-gc`.
+- **`flask generate-item-audio --item <id>`** regenerates one audited item
+  without forcing the whole deck through the API.
+- First cleanup applied: merged the `Ok` lookup pair, regenerated item #98
+  (3.30 s → 1.80 s, confirming the doubled read), and regenerated the two
+  missing Korean clips (`good_night`, `see_you_tomorrow`). The local audit is
+  now 0 duplicate lookups/items, 0 orphaned files, 0 missing files, and no
+  duration outliers.
+- 385 tests pass; ruff clean.
+
+### Phrasebook and prebuilt common pack (1 December 2026)
+
+The missing third mode between Look up (create) and Review (test) is now a
+reference surface. `/<lang>/phrasebook` groups one meaning per row and lets the
+learner switch register and addressee without a reload.
+
+- **Prebuilt pack.** `app/languages/common_phrases.py` ships 31 hand-curated
+  Korean phrases across Greetings, Politeness, Introductions, Repair, and
+  Everyday, each with polite/formal/casual forms where they exist. Amharic
+  reuses the existing 70-item deck and its gendered forms instead of a second
+  content silo. With the deck and saved lookups merged, the local view resolves
+  60 Korean meanings and 77 Amharic meanings.
+- **Personal data joins the pack.** `Phrase` lookups, `Item` deck rows, and
+  `TermCard` saves merge by normalized English meaning, so “good morning” from
+  the pack and a saved lookup are one row with several forms. Duplicate text
+  is merged; a form that works for anyone stays “any”.
+- **Controls update every row at once.** Say it as (polite/formal/casual) and
+  Speaking to (anyone/to a man/to a woman/to a group, Amharic only) are
+  server-rendered links and live JS controls. Rows without the exact form keep
+  the closest recorded one and say “Closest form”.
+- **Listen directly.** Each row plays its stored clip, falls back to the
+  browser voice when a clip is missing, and offers Play all. One shared player
+  prevents overlapping clips. Romanization is visible by default and can be
+  hidden with a remembered preference.
+- **Reference, not flashcards.** Nothing enters the review queue from the
+  phrasebook. The pack is starter content, not native-checked.
+- **Audio.** `flask generate-phrasebook-audio --language ko` writes stable
+  content-addressed files (`phrase_ko_<hash>.mp3`); 84 Korean pack clips were
+  generated for this build. Placeholder rows (`…`) are skipped. The 30 Korean
+  deck items also got clips, so all 100 items now have audio. Pack clips are
+  included in `media-audit`/`media-gc`, so they are not treated as orphans.
+- **Discovery and pacing.** Words → Phrasebook in the nav, plus a Phrasebook
+  card on Today. The toolbar is sticky on desktop, category chips jump to a
+  section, and a Compact rows toggle hides notes and tightens spacing. The
+  Words dropdown was fixed to use its own grid; the generic `.site-nav ul`
+  flex rule had been winning on specificity and wrapping “Look up”/“My terms”.
+  `/` focuses phrase search and Escape clears it.
+- 404 tests pass; ruff clean. Local audit: 250 referenced audio files, 0
+  orphans, 0 missing, 0 items without audio.
+
+### Global command palette (1 December 2026)
+
+The first framework-independent slice of the frontend overhaul is live.
+
+- **`⌘K` / `Ctrl+K` on every page** opens one palette for navigation, actions,
+  and the learner's phrases. Arrow keys move, Enter opens, Esc closes.
+- **Index:** `GET /api/command-index?lang=ko` returns the page/action registry
+  plus language-scoped phrase rows from the existing Phrasebook builder. The
+  client does local matching and caches the index for the page load, so typing
+  never waits on a network round trip.
+- **Results:** Today/Review/Phrasebook/My terms/Settings and the language courses;
+  review sessions (3/10/25 min); phrasebook filters (Greetings, Politeness,
+  Repair, formal, casual, My lookups, and Amharic "to a woman"); switch language;
+  and the matched phrases themselves.
+- **Fallback:** if no existing result wins, "Look up “…”" goes to the Look up
+  page with `q` and `run=1`, so the palette can start a new phrase too.
+- **Recent/frequent:** the last eight selections and a small frequency count
+  live in `localStorage`; they boost the same results next time.
+- **Accessibility:** modal `<dialog>`, combobox/listbox semantics,
+  `aria-activedescendant`, status announcements, and focus restoration. The
+  header trigger is icon-only below 1200px so it does not crowd the nav.
+- The decision remains **no full SPA yet**; the palette is plain JS and will
+  survive a later TanStack Router migration. Research and the decision gate:
+  `docs/research/13-frontend-command-palette-2026.md`.
+- 404 tests pass; ruff clean. `ASSET_VERSION` → `20261201r45`.
+
+### Verb tables (2 December 2026)
+
+A reference page for the thing a learner is usually sent by a tutor: one verb,
+every person, spelled out.
+
+- **`/<lang>/verbs`** (Words → **Verb tables**) renders one card per verb with a
+  real `<table>`: form, transliteration, and English gloss. Native anchors jump
+  between verbs; no JavaScript and no model calls.
+- **Amharic:** five high-frequency verbs (eat, drink, go, come, speak) in the
+  perfective past and imperfective present/future, 8 persons × 2 tenses = 80
+  forms, with the ending set under each column heading and a note per verb for
+  the stem class (vowel-final takes `-hu`, consonant-final takes `-ku`,
+  `ትሄድ-ሽ` → `ትሄጃለሽ`).
+- **Korean:** five regular verbs in present/past × polite/formal/casual, which
+  is a different grid — rows are tense, columns are register. The renderer reads
+  the axes from the pack instead of assuming a person table.
+- **The "question" column is corrected.** Amharic and Korean both ask yes/no
+  questions with the *same* verb form and rising intonation; the friend's
+  `bela → belah` pair is actually the 2nd-person masculine form. The page states
+  the real rule and does not reproduce the error.
+- **No schema change.** These are hand-curated content packs
+  (`app/languages/{am,ko}_paradigms.py` + `app/languages/paradigms.py` types),
+  validated at import by `app/learning/paradigm.py`: every `(row, column)` must
+  be covered exactly once, so a grid that lost a form fails at boot instead of
+  shipping.
+- Starter content, **not native-checked**; the page says so. Spec:
+  `docs/verb-tables-spec-2026-12-02.md`.
+- **Audio per form.** Clips are content-hashed (`paradigm_<lang>_<sha12>.mp3`)
+  through a new shared `content_audio_filename()` helper that the review
+  variants now use too. Play from any cell: the first press generates and
+  stores, later presses are instant. `flask generate-paradigm-audio` prebuilds
+  in bulk; the files are registered with `media-audit`/`media-gc` so they are
+  never collected as orphans. `POST /api/verbs/audio` addresses a form by
+  `{language, slug, row, column}` and resolves it through the pack, so free
+  text cannot be synthesized.
+- 427 tests pass; ruff clean. `ASSET_VERSION` → `20261202r2`.

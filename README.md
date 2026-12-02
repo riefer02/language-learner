@@ -10,13 +10,18 @@ write a real answer → get one correction → save the term → see it again la
 
 | Area | Korean | Amharic |
 |---|---|---|
-| Daily FSRS review | 30-item starter deck | 64-item survival deck |
+| Daily FSRS review | 30-item starter deck | 70-item survival deck |
 | Script course | Hangul bootcamp (7 lessons) | Fidel bootcamp (6 lessons) |
 | Dictionary + saved terms | yes | yes |
-| Pre-generated audio | partial | all 64 items |
-| Live voice teacher | yes (OpenAI Realtime) | no — OpenAI has no Amharic speech |
+| Phrasebook | 31 curated phrases + deck/lookups | deck + lookups, gendered forms |
+| Pre-generated audio | all 30 items; 84 pack clips after `generate-phrasebook-audio` | all 70 items |
+| Live voice teacher | yes (OpenAI Realtime) | no realtime tutor — Amharic transcription is unsupported |
 | Scenes / roleplay | 4 scripted scenes | no |
 | Speech checks | transcript-based | disabled |
+
+Press **`⌘K` / `Ctrl+K`** anywhere to open the command palette: navigate,
+start a review, filter the phrasebook, switch language, or jump straight to a
+phrase and its audio.
 
 The teacher runs a 7-minute spoken lesson with a plan, recasts mistakes, and can
 call app tools: look up a word, create drills, save a term, grade an attempt,
@@ -59,6 +64,7 @@ Microphone access requires `localhost` or HTTPS.
 | `/<lang>/` | Redirects to Today |
 | `/<lang>/learn` | Today: what is due, my terms, next action (`ko`, `am`) |
 | `/<lang>/translate` | Look up a word or phrase and generate audio |
+| `/<lang>/phrasebook` | Reference phrases with register/addressee controls, romanization, and audio |
 | `/<lang>/learn/review` | FSRS retrieval card and grading |
 | `/<lang>/learn/teacher` | Live voice lesson, transcript, debrief (Korean) |
 | `/am/learn/fidel` | Amharic fidel bootcamp |
@@ -80,11 +86,13 @@ FLASK_APP=run.py venv/bin/python -m flask db upgrade
 FLASK_APP=run.py venv/bin/python -m flask seed-content
 FLASK_APP=run.py venv/bin/python -m flask seed-amharic
 FLASK_APP=run.py venv/bin/python -m flask generate-item-audio --language am
+FLASK_APP=run.py venv/bin/python -m flask generate-phrasebook-audio --language ko
 FLASK_APP=run.py venv/bin/python -m flask metrics
 ```
 
-`flask metrics`, `flask language-audit`, `flask media-audit`, and
-`flask send-reminders` are also available.
+`flask metrics`, `flask language-audit`, `flask library-audit`,
+`flask library-dedupe`, `flask media-audit`, and `flask send-reminders` are
+also available.
 
 ## Documentation
 
@@ -94,7 +102,7 @@ FLASK_APP=run.py venv/bin/python -m flask metrics
 - [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) — honest current state
 - [`docs/architecture/00-decision-2026-11-23.md`](docs/architecture/00-decision-2026-11-23.md) — product and architecture decisions
 - [`docs/architecture/06-multilingual-refactor.md`](docs/architecture/06-multilingual-refactor.md) — coupling audit and 8-phase refactor plan
-- [`docs/research/`](docs/research/) — learning science, Korean pedagogy, competitors, real-time vendors, Ethiopian languages
+- [`docs/research/`](docs/research/) — learning science, Korean pedagogy, competitors, real-time vendors, Ethiopian languages, frontend and command-palette research
 
 `docs/KIKU_BLUEPRINT.md` and `docs/ROADMAP.md` are historical design documents
 from October 2026. Use the decision record and project status for current truth.
@@ -103,10 +111,10 @@ from October 2026. Use the decision record and project status for current truth.
 
 - Single local user; no accounts or per-user isolation.
 - Pronunciation checks compare transcripts, not phonemes or prosody.
-- Amharic speech (ASR/TTS/tutor) is not usable with OpenAI today.
-- Amharic content is starter-depth and not native-reviewed; scenes are Korean-only.
+- Amharic speech recognition and the live tutor are not usable with OpenAI today; pre-generated Amharic audio works.
+- Content is starter-depth and not native-reviewed; scenes are Korean-only.
 - No full offline review queue; the PWA caches the shell and an offline fallback.
-- Pre-generated Korean audio is partial; browser speech synthesis is a fallback.
+- Audio exists for all items and the Korean phrasebook pack, but it is not native-reviewed. The phrasebook is reference-only; saving a row to review is not wired yet.
 
 ## Tests
 

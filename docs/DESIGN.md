@@ -1,12 +1,19 @@
 # Design System
 
-Current as of 25 November 2026. This is how Kiku’s UI is built and how to extend
+Current as of 1 December 2026. This is how Kiku’s UI is built and how to extend
 it without making the interface harder to understand.
 
 ## Framework decision
 
 Kiku is **Flask + Jinja + vanilla JavaScript + plain CSS**. There is no React,
 no Vue, no Tailwind, no bundler, and no Node build step.
+
+Revisited December 2026 in
+[`research/13-frontend-command-palette-2026.md`](research/13-frontend-command-palette-2026.md):
+a framework is not justified yet. The global command palette and the
+sticky/compact phrasebook shipped as the first slice. Measure those before
+considering TanStack Router in SPA mode over the Flask API. TanStack Start is
+not a replacement path for the Python/AI core.
 
 Why:
 
@@ -47,8 +54,9 @@ Rules:
 - The focus ring is `var(--focus)` at 3px with a 3px offset.
 
 Current debt: 42 unique hex values in the file, **13 outside `:root`**, and
-**509 raw px** values outside the scale. The stylesheet has 518 top-level class
-rules; they are being retired component by component, not in one risky rewrite.
+**508 raw px** values outside the scale. The stylesheet has more than 500
+top-level class rules; they are being retired component by component, not in
+one risky rewrite.
 
 ## Information architecture
 
@@ -61,7 +69,7 @@ Navigation is grouped so the learner does not have to parse eight equal links:
 |---|---|
 | **Learn** | Today, Review, Progress, Hangul/Fidel |
 | **Practice** | Teacher (Korean, Amharic), Scenes and Sound Gym (Korean only) |
-| **Words** | Look up, My terms (Find words / Saved words / Looked up) |
+| **Words** | Look up, Phrasebook, My terms (Find words / Saved words / Looked up) |
 | **Settings** | Language, goal, timezone, reminders (one page) |
 
 - The current language is a persistent select in the header. Changing it lands
@@ -70,6 +78,9 @@ Navigation is grouped so the learner does not have to parse eight equal links:
   `?q=…` to the Look up page, which searches/translates and plays the audio.
 - Script courses sit under **Learn**, not **Practice**; lessons carry a
   clickable course stepper.
+- **Phrasebook** is the reference surface: one row per meaning, with register
+  and addressee controls, romanization, and audio. It merges the prebuilt pack,
+  deck rows, saved terms, and lookups; it is not a review queue.
 - “My terms” is one page with three tabs: **Find words** (deck search + save),
   **Saved words** (terms you kept), **Looked up** (your phrase history with
   audio). There is no separate Dictionary destination; `/dictionary` redirects
@@ -100,14 +111,20 @@ Live reference: **`/design`** (not linked from the learner nav).
 | `.review-listen-toggle` | Per-card “Listen first”: hides the written prompt until the answer is revealed |
 | `.teacher-suggest-toggle` / `.teacher-suggestion` | Teacher scaffold: the learner's suggested line, switched off in one click |
 | `.phrase-list` / `.phrase-entry` | Looks-up phrases: one row each with pronunciation, transliteration, addressee, a play button that works collapsed, and a caret that opens the detail |
+| `.verb-table` / `.verb-play` | Verb tables: one card per verb, a real table with form, transliteration, gloss, and a play button on every form |
 | `.fidel-glyph`, `.fidel-progress-bar` | Fidel trainer |
 | `.scene-reply` (with `.help-tip`) | Collapsed natural reply + audio on a scene step |
 | `.content-flag` (with `.help-tip`) | Quiet correction form; flat until opened |
 | `.review-gradebar` | Sticky grading bar with the four buttons and keyboard hint |
 | `.nav-lookup` | Global header Look up field; submits `?q=` to the Look up page |
 | `.course-stepper` | Clickable lesson nodes; current node is `aria-current="step"` |
-| `.dash-hero` / `.dash-stats` / `.dash-card` | Today dashboard: primary action, compact stats, continue/terms |
+| `.dash-hero` / `.dash-stats` / `.dash-card` | Today dashboard: primary action, compact stats, continue/terms/phrasebook |
+| `.phrasebook-toolbar` / `.phrasebook-choice` | Phrasebook register/addressee lens: wrap-friendly links with `aria-current`, not a native select |
+| `.phrasebook-row` / `.phrasebook-play` | One meaning per row: label, target text, romanization, one play control |
+| `.phrasebook-match` | Quiet “Closest form” note; never hide that the exact form is missing |
 | `.page-head` / `.page-help` | Page title + one-time instructions behind a `?` control |
+| `.command-trigger` / `.command-palette` | Global `⌘K` search surface; modal dialog with a result listbox |
+| `.command-option` / `.command-type` / `.command-foot` | Keyboard-first result row, type chip, and shortcut hints |
 
 ## Page composition
 
@@ -143,7 +160,10 @@ Live reference: **`/design`** (not linked from the learner nav).
 - Visible focus ring on links, buttons, inputs, selects, summaries.
 - Native `<details>`/`<summary>` for disclosures and help.
 - `aria-expanded`/`aria-controls` on the mobile nav toggle.
-- Live regions: teacher status and transcript, fidel feedback, form errors.
+- Live regions: teacher status and transcript, fidel feedback, form errors,
+  command-palette result counts.
+- The command palette is a modal `<dialog>` with combobox/listbox semantics,
+  `aria-activedescendant`, a focus trap, and focus restored to its trigger.
 - `prefers-reduced-motion` disables transitions and smooth scrolling.
 - No horizontal overflow at 390px.
 - Every page: one `h1`, one `main`, no duplicate IDs, no unlabelled controls,

@@ -27,6 +27,7 @@ from app.learning.analytics import (
 )
 from app.learning.dictionary import list_terms
 from app.learning.hangul_data import HANGUL_LESSONS
+from app.learning.phrasebook import phrasebook_size
 from app.learning.scenes import (
     can_do_artifacts,
     get_or_create_session,
@@ -161,6 +162,7 @@ def today():
         weekly=weekly_recap(
             user.id, language_id=language.id if language else None
         ),
+        phrasebook_size=phrasebook_size(language) if language else 0,
         session_modes=sorted(_session_limits()),
         language=language,
         today_label=datetime.now(learner_timezone()).strftime("%A, %d %B"),

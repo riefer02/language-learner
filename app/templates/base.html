@@ -104,6 +104,42 @@
 
         <button
           type="button"
+          class="command-trigger"
+          id="command-trigger"
+          aria-label="Search Kiku (Command K)"
+          aria-haspopup="dialog"
+          aria-controls="command-palette"
+          aria-expanded="false"
+        >
+          <svg
+            viewBox="0 0 20 20"
+            width="16"
+            height="16"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <circle
+              cx="9"
+              cy="9"
+              r="5.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            ></circle>
+            <path
+              d="M13 13l4 4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            ></path>
+          </svg>
+          <span class="command-trigger-label">Search</span>
+          <kbd aria-hidden="true">⌘K</kbd>
+        </button>
+
+        <button
+          type="button"
           class="nav-toggle"
           id="nav-toggle"
           aria-expanded="false"
@@ -204,7 +240,7 @@
 
           <li class="nav-group nav-group-last">
             <details
-              {% if request.endpoint in ['main.library', 'main.dictionary', 'main.index'] %}class="is-active"{% endif %}
+              {% if request.endpoint in ['main.library', 'main.dictionary', 'main.index', 'main.phrasebook', 'main.verbs'] %}class="is-active"{% endif %}
             >
               <summary>Words</summary>
               <ul class="nav-submenu">
@@ -213,6 +249,20 @@
                     href="{{ url_for('main.index') }}"
                     aria-current="{{ 'page' if request.endpoint == 'main.index' else 'false' }}"
                     >Look up</a
+                  >
+                </li>
+                <li>
+                  <a
+                    href="{{ url_for('main.phrasebook') }}"
+                    aria-current="{{ 'page' if request.endpoint == 'main.phrasebook' else 'false' }}"
+                    >Phrasebook</a
+                  >
+                </li>
+                <li>
+                  <a
+                    href="{{ url_for('main.verbs') }}"
+                    aria-current="{{ 'page' if request.endpoint == 'main.verbs' else 'false' }}"
+                    >Verb tables</a
                   >
                 </li>
                 <li>
@@ -241,6 +291,53 @@
       {% block content %}{% endblock %}
     </main>
 
+    <dialog
+      class="command-palette"
+      id="command-palette"
+      aria-labelledby="command-palette-title"
+      data-index-url="{{ url_for('main.command_index') }}"
+      data-language="{{ active_language.code if active_language else 'ko' }}"
+      data-lookup-url="{{ url_for('main.index') }}"
+      data-language-url="{{ url_for('main.set_language') }}"
+    >
+      <div class="command-palette-head">
+        <h2 class="sr-only" id="command-palette-title">Search Kiku</h2>
+        <span class="command-palette-icon" aria-hidden="true">⌕</span>
+        <input
+          id="command-input"
+          type="text"
+          placeholder="Search pages, phrases, and actions…"
+          maxlength="100"
+          autocomplete="off"
+          spellcheck="false"
+          role="combobox"
+          aria-expanded="true"
+          aria-controls="command-results"
+          aria-autocomplete="list"
+        />
+        <button
+          type="button"
+          class="command-close"
+          id="command-close"
+          aria-label="Close search"
+        >
+          Esc
+        </button>
+      </div>
+      <div
+        class="command-results"
+        id="command-results"
+        role="listbox"
+        aria-label="Search results"
+      ></div>
+      <p class="command-status" id="command-status" role="status"></p>
+      <div class="command-foot" aria-hidden="true">
+        <span><kbd>↑</kbd><kbd>↓</kbd> move</span>
+        <span><kbd>Enter</kbd> open</span>
+        <span><kbd>Esc</kbd> close</span>
+      </div>
+    </dialog>
+
     <footer class="site-footer">
       <p>
         Kiku · learning
@@ -253,6 +350,7 @@
     </footer>
 
     <script src="{{ url_for('static', filename='js/app.js') }}?v={{ asset_version }}"></script>
+    <script src="{{ url_for('static', filename='js/command_palette.js') }}?v={{ asset_version }}"></script>
     {% block scripts %}{% endblock %}
   </body>
 </html>

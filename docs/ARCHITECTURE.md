@@ -1,6 +1,6 @@
 # Architecture
 
-Current as of 23 November 2026. This is the map; `AGENTS.md` is the working
+Current as of 1 December 2026. This is the map; `AGENTS.md` is the working
 contract, `docs/PROJECT_STATUS.md` is the honest state, and
 `docs/architecture/00-decision-2026-11-23.md` is the decision record.
 
@@ -11,13 +11,13 @@ Browser (Jinja + vanilla JS)
    │  forms / fetch + CSRF
    ▼
 Flask blueprints
-   ├─ main        /<lang>/, dictionary, library, settings, translate, PWA, /design
+   ├─ main        /<lang>/, dictionary, phrasebook, verbs, library, settings, translate, command-index, PWA, /design
    ├─ learn       /learn, /learn/review, /learn/fidel, /learn/hangul, scenes
    ├─ onboarding  /welcome
    └─ teacher     /<lang>/learn/teacher, /api/teacher/*
    │
-   ├─ app/learning   review queue, FSRS, stats, scenes, dictionary
-   ├─ app/languages  content packs + seeders
+   ├─ app/learning   review queue, FSRS, stats, scenes, dictionary, phrasebook, verb tables
+   ├─ app/languages  content packs + seeders (common phrases, variants, paradigms)
    ├─ app/services   AI clients, translation, audio, speech, teacher engine
    └─ app/utils      text, media, retries, rate limits, schemas
    ▼
@@ -170,18 +170,35 @@ between results at no cost. The old `?q=…&run=1` header shortcut stays a
 one-shot and is replaced by the phrase URL when it succeeds.
 
 `generate_audio` uses `gpt-audio-1.5` with a `<read>` contract and rejects
-conversational output whose transcript does not match the input.
+conversational output whose transcript does not match the input, including a
+transcript that is the same text read twice.
+
+The Phrasebook (`/<lang>/phrasebook`) is a derived read model, not a table.
+`app/learning/phrasebook.build_rows` merges `common_phrases.py`, `Item`,
+`Phrase`, and `TermCard` by normalized English meaning; `select_form` applies
+the register/addressee lens. It never writes content or creates review cards,
+and every query is language-scoped.
+
+Verb tables (`/<lang>/verbs`) are a static, hand-curated read model too.
+`app/languages/{am,ko}_paradigms.py` hold `Paradigm` objects; each declares its
+own rows and columns because the languages disagree about the grid (Amharic:
+person × tense; Korean: tense × register). `app/learning/paradigm.py` registers
+them and runs `validate_tables` at import, which requires every `(row, column)`
+pair to be covered exactly once. The page renders the declared axes; it makes
+no model calls and creates no cards.
 
 ## Language support
 
 | Capability | Korean (`ko`) | Amharic (`am`) |
 |---|---|---|
-| Review deck | 30 items | 64 items |
+| Review deck | 30 items | 70 items |
 | Script course | Hangul `/learn/hangul` | Fidel `/learn/fidel` |
 | Dictionary / terms | yes | yes |
-| Pre-generated audio | partial | 64 items |
+| Phrasebook | 31 pack phrases + deck/lookups | deck/lookups + gendered forms |
+| Verb tables | 5 verbs × 2 tenses × 3 registers | 5 verbs × 2 tenses × 8 persons |
+| Pre-generated audio | all 30 items; 84 pack clips via CLI | all 70 items |
 | Scenes | 4 | no |
-| Voice teacher | yes | no (OpenAI has no `am` speech) |
+| Voice teacher | yes | no realtime tutor (`am` transcription is unsupported) |
 | Speech checks | transcript-based | disabled |
 | Translation | yes | yes |
 
@@ -192,6 +209,10 @@ preference → `ko` fallback. Content packs should not edit core routes.
 
 - Jinja templates extend `base.html`; one JS file per page under
   `app/static/js/`, included via `{% block scripts %}`.
+- The global command palette (`command_palette.js`) loads
+  `/api/command-index?lang=<code>` once and does local matching. The phrasebook
+  and command index both derive from `app/learning/phrasebook.py`; neither
+  writes content or review cards.
 - CSRF: meta tag `csrf-token`; JSON POSTs send `X-CSRFToken`. Pages with forms
   use `csrf_token()`.
 - `mic` requires localhost or HTTPS.

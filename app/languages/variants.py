@@ -6,8 +6,9 @@ and review cards can show the contrast. These are hand-curated starter forms,
 not native-checked recordings.
 """
 
-import hashlib
 import os
+
+from app.utils.media import content_audio_filename, existing_audio_url
 
 # (value, learner-facing label) in display order. The first entry is the
 # default for that language when the learner does not choose.
@@ -369,20 +370,16 @@ def _audio_code(language_code):
 
 def variant_audio_filename(language_code, text):
     """A stable filename for one form, independent of which card shows it."""
-    code = _audio_code(language_code)
-    digest = hashlib.sha256(f"{code}\0{text}".encode()).hexdigest()[:12]
-    return f"variant_{code}_{digest}.mp3"
+    return content_audio_filename(
+        "variant", _audio_code(language_code), text
+    )
 
 
 def variant_audio_url(audio_dir, language_code, text):
     """Return the public URL when the stored variant audio exists and is non-empty."""
-    filename = variant_audio_filename(language_code, text)
-    try:
-        if os.path.getsize(os.path.join(audio_dir, filename)) > 0:
-            return f"/static/audio/{filename}"
-    except OSError:
-        return None
-    return None
+    return existing_audio_url(
+        audio_dir, variant_audio_filename(language_code, text)
+    )
 
 
 def all_variant_audio_filenames(audio_dir):
