@@ -71,7 +71,7 @@ drawer opened by **Menu** (`#nav-toggle`).
 
 | Group | Contents |
 |---|---|
-| **Learn** | Today, Review, Progress, Hangul/Fidel, Listening, Pattern grid, Constructs (when the language has a pack) |
+| **Learn** | Today, Review, Progress, Hangul/Fidel, Listening (Amharic), Pattern grid, Constructs (when the language has a pack) |
 | **Practice** | Teacher (Korean, Amharic), Scenes and Sound Gym (Korean only) |
 | **Words** | Look up, Phrasebook, Verb tables, My terms (Find words / Saved words / Looked up) |
 | **Settings** | Language, goal, timezone, reminders (one page) |
@@ -201,9 +201,9 @@ Live reference: **`/design`** (not linked from the learner nav).
    caches same-origin `/static/` files by exact URL, so versioned assets are
    immutable and old releases cannot be served.
 6. Update this file and `AGENTS.md` if a convention changed.
-7. Header navigation styles live on `.site-nav`; never style a bare `nav`
-   element. Any other `<nav>` (view tabs, breadcrumbs) would inherit the
-   header's blue bar.
+7. Shell navigation styles live on `.app-topbar`, `.app-sidebar`, and
+   `#primary-nav`; never style a bare `nav` element. Any other `<nav>` (view
+   tabs, breadcrumbs, phrasebook categories) would inherit the shell's layout.
 
 **Dated audits (snapshots):**
 [`design-audit-2026-11-25.md`](design-audit-2026-11-25.md) ·

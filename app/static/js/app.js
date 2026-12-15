@@ -180,6 +180,32 @@ document.addEventListener("keydown", function (e) {
     }
   });
 
+  // Keep Tab inside the open drawer; the page behind the scrim is not a
+  // tab stop until the drawer closes.
+  document.addEventListener("keydown", function (event) {
+    if (
+      event.key !== "Tab" ||
+      toggle.getAttribute("aria-expanded") !== "true" ||
+      !drawerQuery.matches
+    ) {
+      return;
+    }
+    const focusables = sidebar.querySelectorAll(
+      'a[href], button:not([disabled]), select, input:not([type="hidden"]), [tabindex]:not([tabindex="-1"])'
+    );
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const inside = sidebar.contains(document.activeElement);
+    if (event.shiftKey && (!inside || document.activeElement === first)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (!inside || document.activeElement === last)) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+
   function syncToViewport() {
     if (!drawerQuery.matches) setOpen(false);
   }

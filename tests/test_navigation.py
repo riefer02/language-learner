@@ -101,3 +101,39 @@ def test_amharic_nav_hides_practice_and_moves_fidel_to_learn(client, app):
     fidel = client.get("/am/learn/fidel/fidel-1")
     assert fidel.status_code == 200
     assert b"course-stepper" in fidel.data
+
+
+def test_sidebar_marks_the_current_page(client):
+    client.get("/ko/learn")
+    html = client.get("/ko/learn").data.decode()
+    nav = html.split('id="primary-nav"', 1)[1].split("</nav>", 1)[0]
+
+    today = nav.split('href="/ko/learn/"', 1)[1].split("</a>", 1)[0]
+    assert 'aria-current="page"' in today
+    reviews = nav.split('href="/ko/learn/review', 1)[1].split("</a>", 1)[0]
+    assert 'aria-current="page"' not in reviews
+
+
+def test_lookup_empty_hint_tracks_the_result(client, app):
+    from app.models import Phrase
+
+    client.get("/ko/learn")
+    blank = client.get("/ko/translate").data.decode()
+    blank_panel = blank.split('id="lookup-empty"', 1)[1].split(">", 1)[0]
+    assert "hidden" not in blank_panel
+
+    with app.app_context():
+        language = Language.query.filter_by(code="ko").one()
+        phrase = Phrase(
+            source_text="good morning",
+            target_text="좋은 아침이에요",
+            target_language_id=language.id,
+            audio_path="/static/audio/good_morning.mp3",
+        )
+        db.session.add(phrase)
+        db.session.commit()
+        phrase_uuid = phrase.uuid
+
+    filled = client.get(f"/ko/translate?phrase={phrase_uuid}").data.decode()
+    filled_panel = filled.split('id="lookup-empty"', 1)[1].split(">", 1)[0]
+    assert "hidden" in filled_panel

@@ -8,6 +8,14 @@ document.addEventListener("DOMContentLoaded", function () {
   const translateBtn = document.getElementById("translate-btn");
   const resultAudio = resultDiv.querySelector("audio");
   const noticeEl = document.getElementById("lookup-notice");
+  const emptyPanel = document.getElementById("lookup-empty");
+
+  // The placeholder shows only while no result is on screen.
+  function setLookupEmpty(show) {
+    if (emptyPanel) {
+      emptyPanel.hidden = !show;
+    }
+  }
   let oneShotRun = !!(form && form.dataset.run === "1");
   let renderedUrl = location.pathname + location.search;
 
@@ -116,6 +124,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // Show loading state
     translateBtn.disabled = true;
     resultDiv.classList.add("hidden");
+    setLookupEmpty(false);
     loadingDiv.classList.remove("hidden");
 
     try {
@@ -193,10 +202,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
       // Show result
       resultDiv.classList.remove("hidden");
-      const emptyPanel = document.getElementById("lookup-empty");
-      if (emptyPanel) {
-        emptyPanel.hidden = true;
-      }
+      setLookupEmpty(false);
 
       // Make the URL the state of the result we are showing. The id points at
       // the saved phrase, so back/forward and reload render from SQLite and
@@ -230,6 +236,7 @@ document.addEventListener("DOMContentLoaded", function () {
     } catch (error) {
       console.error("Error:", error);
       showError(error.message || "Failed to translate. Please try again.");
+      setLookupEmpty(resultDiv.classList.contains("hidden"));
     } finally {
       // Hide loading state
       translateBtn.disabled = false;

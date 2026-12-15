@@ -75,6 +75,13 @@ def test_style_contract_nav_is_one_vertical_rail():
     assert ".app-sidebar.is-open" in drawer.group(1)
 
 
+def test_removed_header_nav_selectors_are_gone():
+    """The old top-bar dropdown nav was replaced by the sidebar shell."""
+    css = CSS_PATH.read_text()
+    for dead in (".site-nav", ".nav-group", ".nav-submenu", ".nav-container"):
+        assert dead not in css, f"dead selector {dead} left in style.css"
+
+
 def test_no_hardcoded_asset_versions():
     for template in TEMPLATE_DIR.glob("*.html"):
         stripped = template.read_text().replace("?v={{ asset_version }}", "")
