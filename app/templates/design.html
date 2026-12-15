@@ -501,6 +501,42 @@
   </div>
 </section>
 
+<section class="surface-card" aria-labelledby="shell-heading">
+  <h3 id="shell-heading">App shell</h3>
+  <p>
+    Every page renders inside <code>base.html</code>: a sticky topbar (brand,
+    Look up, ⌘K), a sidebar of flat navigation sections, and the page body in
+    the remaining space. Below 960px the sidebar becomes a drawer opened by
+    Menu.
+  </p>
+  <ul>
+    <li>
+      <code>.app-topbar</code> — brand, global Look up form, command trigger
+    </li>
+    <li>
+      <code>.app-sidebar</code> / <code>.app-nav</code> /
+      <code>.app-nav-label</code> — grouped links; the active item carries
+      <code>aria-current="page"</code>
+    </li>
+    <li>
+      <code>.dashboard</code> — 12-column board for Today: hero spans 8, stats
+      span 4, cards span 6, one column below 820px
+    </li>
+    <li>
+      <code>.phrasebook-layout</code> / <code>.phrasebook-rail</code> — sticky
+      control rail plus a card board of categories
+    </li>
+    <li>
+      <code>.lookup-layout</code> — form rail plus result (or the empty-state
+      hint)
+    </li>
+    <li>
+      <code>.dictionary-results</code> / <code>.term-list</code> — auto-filling
+      card grids
+    </li>
+  </ul>
+</section>
+
 <section class="surface-card" aria-labelledby="forms-heading">
   <h3 id="forms-heading">Forms</h3>
   <div class="form-group">

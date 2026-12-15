@@ -15,9 +15,9 @@ TEMPLATE_DIR = Path(__file__).resolve().parents[1] / "app" / "templates"
 # Current debt after the first token sweep. These may go down, never up.
 MAX_UNIQUE_HEX = 13
 MAX_HEX_DECLARATIONS = 18
-MAX_RAW_PX = 508
-MAX_RAW_RGB = 33
-MAX_NAMED_WHITE = 40
+MAX_RAW_PX = 499
+MAX_RAW_RGB = 22
+MAX_NAMED_WHITE = 37
 
 
 def _split_root():
@@ -53,18 +53,26 @@ def test_raw_pixels_do_not_grow():
     assert len(re.findall(r"(?<![\w-])\d+px", outside)) <= MAX_RAW_PX
 
 
-def test_nav_submenu_outranks_the_generic_site_nav_list():
-    """The Words dropdown must be a grid, not the site-nav flex row.
+def test_style_contract_nav_is_one_vertical_rail():
+    """The sidebar is a single column of links.
 
-    ``.site-nav ul`` sets display:flex and has higher specificity than a bare
-    ``.nav-submenu``; losing this selector would make the three Words links sit
-    side by side and wrap their labels.
+    The old header used a flex row of dropdowns; a stray ``display: flex`` on
+    the list or a horizontal grid would squash the labels and bring back the
+    wrapping this rewrite removed.
     """
     css = CSS_PATH.read_text()
-    match = re.search(r"\.site-nav \.nav-submenu\s*\{([^}]*)\}", css)
 
-    assert match is not None
-    assert "display: grid" in match.group(1)
+    shell = re.search(r"\.app-body\s*\{([^}]*)\}", css)
+    assert shell is not None
+    assert "grid-template-columns" in shell.group(1)
+
+    rail = re.search(r"#primary-nav ul\s*\{([^}]*)\}", css)
+    assert rail is not None
+    assert "flex-direction: column" in rail.group(1)
+
+    drawer = re.search(r"@media \(max-width: 959px\)\s*\{(.*?)\n\}", css, re.DOTALL)
+    assert drawer is not None
+    assert ".app-sidebar.is-open" in drawer.group(1)
 
 
 def test_no_hardcoded_asset_versions():

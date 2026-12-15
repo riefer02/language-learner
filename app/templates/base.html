@@ -31,20 +31,99 @@
     <script src="{{ url_for('static', filename='js/head.js') }}?v={{ asset_version }}"></script>
     {% block head %}{% endblock %}
   </head>
-  <body>
+  <body class="app">
     <a class="skip-link" href="#main-content">Skip to main content</a>
-    <nav class="site-nav" aria-label="Main navigation">
-      <div class="nav-container">
-        <h1 class="brand-heading">
-          <a
-            class="brand"
-            href="{{ url_for('learn.today') }}"
-            aria-label="Kiku — {{ active_language.name if active_language else 'language learning' }} home"
-          >
-            Kiku
-          </a>
-        </h1>
+    <div class="app-scrim" id="app-scrim" hidden></div>
 
+    <header class="app-topbar">
+      <button
+        type="button"
+        class="nav-toggle"
+        id="nav-toggle"
+        aria-expanded="false"
+        aria-controls="primary-nav"
+      >
+        <span class="nav-toggle-icon" aria-hidden="true">☰</span>
+        <span class="nav-toggle-label">Menu</span>
+      </button>
+
+      <h1 class="brand-heading">
+        <a
+          class="brand"
+          href="{{ url_for('learn.today') }}"
+          aria-label="Kiku — {{ active_language.name if active_language else 'language learning' }} home"
+        >
+          Kiku
+        </a>
+      </h1>
+
+      <form
+        class="nav-lookup"
+        method="get"
+        action="{{ url_for('main.index') }}"
+        role="search"
+        aria-label="Look up a word"
+      >
+        <label class="sr-only" for="nav-lookup-q">
+          Look up a word or phrase
+        </label>
+        <input
+          id="nav-lookup-q"
+          name="q"
+          type="search"
+          placeholder="English → {{ active_language.name if active_language else 'Korean' }}…"
+          maxlength="500"
+          autocomplete="off"
+        />
+        <input type="hidden" name="run" value="1" />
+        <button
+          type="submit"
+          class="nav-lookup-submit"
+          aria-label="Look up this word or phrase"
+        >
+          →
+        </button>
+      </form>
+
+      <button
+        type="button"
+        class="command-trigger"
+        id="command-trigger"
+        aria-label="Search Kiku (Command K)"
+        aria-haspopup="dialog"
+        aria-controls="command-palette"
+        aria-expanded="false"
+      >
+        <svg
+          viewBox="0 0 20 20"
+          width="16"
+          height="16"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <circle
+            cx="9"
+            cy="9"
+            r="5.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          ></circle>
+          <path
+            d="M13 13l4 4"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          ></path>
+        </svg>
+        <span class="command-trigger-label">Search</span>
+        <kbd aria-hidden="true">⌘K</kbd>
+      </button>
+    </header>
+
+    <div class="app-body">
+      <aside class="app-sidebar" id="app-sidebar">
         {% if nav_languages %}
         <form
           class="language-switch"
@@ -52,8 +131,7 @@
           action="{{ url_for('main.set_language') }}"
         >
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-          <label class="sr-only" for="language-select">Learning language</label>
-          <span class="language-label" aria-hidden="true">Learning</span>
+          <label class="language-label" for="language-select">Learning</label>
           <select
             id="language-select"
             name="code"
@@ -74,240 +152,175 @@
         </form>
         {% endif %}
 
-        <form
-          class="nav-lookup"
-          method="get"
-          action="{{ url_for('main.index') }}"
-          role="search"
-          aria-label="Header lookup"
-        >
-          <label class="sr-only" for="nav-lookup-q">
-            Look up a word or phrase
-          </label>
-          <input
-            id="nav-lookup-q"
-            name="q"
-            type="search"
-            placeholder="English → {{ active_language.name if active_language else 'Korean' }}…"
-            maxlength="500"
-            autocomplete="off"
-          />
-          <input type="hidden" name="run" value="1" />
-          <button
-            type="submit"
-            class="nav-lookup-submit"
-            aria-label="Look up this word or phrase"
-          >
-            →
-          </button>
-        </form>
+        <nav class="app-nav" id="primary-nav" aria-label="Main navigation">
+          <div class="app-nav-section">
+            <p class="app-nav-label" id="nav-learn-label">Learn</p>
+            <ul aria-labelledby="nav-learn-label">
+              <li>
+                <a
+                  href="{{ url_for('learn.today') }}"
+                  aria-current="{{ 'page' if request.endpoint == 'learn.today' else 'false' }}"
+                  >Today</a
+                >
+              </li>
+              <li>
+                <a
+                  href="{{ url_for('learn.review') }}"
+                  aria-current="{{ 'page' if request.endpoint in ['learn.review', 'learn.review_complete'] else 'false' }}"
+                  >Review</a
+                >
+              </li>
+              <li>
+                <a
+                  href="{{ url_for('learn.progress') }}"
+                  aria-current="{{ 'page' if request.endpoint == 'learn.progress' else 'false' }}"
+                  >Progress</a
+                >
+              </li>
+              {% if active_language and active_language.code == 'am' %}
+              <li>
+                <a
+                  href="{{ url_for('learn.fidel') }}"
+                  aria-current="{{ 'page' if request.endpoint in ['learn.fidel', 'learn.fidel_lesson'] else 'false' }}"
+                  >Fidel</a
+                >
+              </li>
+              <li>
+                <a
+                  href="{{ url_for('learn.listen') }}"
+                  aria-current="{{ 'page' if request.endpoint == 'learn.listen' else 'false' }}"
+                  >Listening</a
+                >
+              </li>
+              {% else %}
+              <li>
+                <a
+                  href="{{ url_for('learn.hangul') }}"
+                  aria-current="{{ 'page' if request.endpoint in ['learn.hangul', 'learn.hangul_lesson'] else 'false' }}"
+                  >Hangul</a
+                >
+              </li>
+              {% endif %}
+              {% if active_language and (active_language.code|has_patterns) %}
+              <li>
+                <a
+                  href="{{ url_for('main.patterns') }}"
+                  aria-current="{{ 'page' if request.endpoint == 'main.patterns' else 'false' }}"
+                  >Pattern grid</a
+                >
+              </li>
+              {% endif %}
+              {% if active_language and (active_language.code|has_constructs) %}
+              <li>
+                <a
+                  href="{{ url_for('main.constructs') }}"
+                  aria-current="{{ 'page' if request.endpoint in ['main.constructs', 'main.construct_lesson'] else 'false' }}"
+                  >Constructs</a
+                >
+              </li>
+              {% endif %}
+            </ul>
+          </div>
 
-        <button
-          type="button"
-          class="command-trigger"
-          id="command-trigger"
-          aria-label="Search Kiku (Command K)"
-          aria-haspopup="dialog"
-          aria-controls="command-palette"
-          aria-expanded="false"
-        >
-          <svg
-            viewBox="0 0 20 20"
-            width="16"
-            height="16"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <circle
-              cx="9"
-              cy="9"
-              r="5.5"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-            ></circle>
-            <path
-              d="M13 13l4 4"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-            ></path>
-          </svg>
-          <span class="command-trigger-label">Search</span>
-          <kbd aria-hidden="true">⌘K</kbd>
-        </button>
+          <div class="app-nav-section">
+            <p class="app-nav-label" id="nav-practice-label">Practice</p>
+            <ul aria-labelledby="nav-practice-label">
+              <li>
+                <a
+                  href="{{ url_for('teacher.panel') }}"
+                  aria-current="{{ 'page' if request.endpoint == 'teacher.panel' else 'false' }}"
+                  >Teacher</a
+                >
+              </li>
+              {% if not active_language or active_language.code != 'am' %}
+              <li>
+                <a
+                  href="{{ url_for('learn.scenes') }}"
+                  aria-current="{{ 'page' if request.endpoint in ['learn.scenes', 'learn.scene_detail'] else 'false' }}"
+                  >Scenes</a
+                >
+              </li>
+              <li>
+                <a
+                  href="{{ url_for('learn.sound_gym') }}"
+                  aria-current="{{ 'page' if request.endpoint == 'learn.sound_gym' else 'false' }}"
+                  >Sound Gym</a
+                >
+              </li>
+              {% endif %}
+            </ul>
+          </div>
 
-        <button
-          type="button"
-          class="nav-toggle"
-          id="nav-toggle"
-          aria-expanded="false"
-          aria-controls="primary-nav"
-        >
-          <span class="nav-toggle-icon" aria-hidden="true">☰</span>
-          Menu
-        </button>
+          <div class="app-nav-section">
+            <p class="app-nav-label" id="nav-words-label">Words</p>
+            <ul aria-labelledby="nav-words-label">
+              <li>
+                <a
+                  href="{{ url_for('main.index') }}"
+                  aria-current="{{ 'page' if request.endpoint == 'main.index' else 'false' }}"
+                  >Look up</a
+                >
+              </li>
+              <li>
+                <a
+                  href="{{ url_for('main.phrasebook') }}"
+                  aria-current="{{ 'page' if request.endpoint == 'main.phrasebook' else 'false' }}"
+                  >Phrasebook</a
+                >
+              </li>
+              <li>
+                <a
+                  href="{{ url_for('main.verbs') }}"
+                  aria-current="{{ 'page' if request.endpoint == 'main.verbs' else 'false' }}"
+                  >Verb tables</a
+                >
+              </li>
+              <li>
+                <a
+                  href="{{ url_for('main.library') }}"
+                  aria-current="{{ 'page' if request.endpoint in ['main.library', 'main.dictionary'] else 'false' }}"
+                  >My terms</a
+                >
+              </li>
+            </ul>
+          </div>
 
-        <ul id="primary-nav">
-          <li class="nav-group">
-            <details
-              {% if request.endpoint in ['learn.today', 'learn.review', 'learn.review_complete', 'learn.progress', 'learn.hangul', 'learn.hangul_lesson', 'learn.fidel', 'learn.fidel_lesson', 'main.patterns', 'main.constructs', 'main.construct_lesson'] %}class="is-active"{% endif %}
-            >
-              <summary>Learn</summary>
-              <ul class="nav-submenu">
-                <li>
-                  <a
-                    href="{{ url_for('learn.today') }}"
-                    aria-current="{{ 'page' if request.endpoint == 'learn.today' else 'false' }}"
-                    >Today</a
-                  >
-                </li>
-                <li>
-                  <a
-                    href="{{ url_for('learn.review') }}"
-                    aria-current="{{ 'page' if request.endpoint in ['learn.review', 'learn.review_complete'] else 'false' }}"
-                    >Review</a
-                  >
-                </li>
-                <li>
-                  <a
-                    href="{{ url_for('learn.progress') }}"
-                    aria-current="{{ 'page' if request.endpoint == 'learn.progress' else 'false' }}"
-                    >Progress</a
-                  >
-                </li>
-                {% if active_language and active_language.code == 'am' %}
-                <li>
-                  <a
-                    href="{{ url_for('learn.fidel') }}"
-                    aria-current="{{ 'page' if request.endpoint in ['learn.fidel', 'learn.fidel_lesson'] else 'false' }}"
-                    >Fidel</a
-                  >
-                </li>
-                <li>
-                  <a
-                    href="{{ url_for('learn.listen') }}"
-                    aria-current="{{ 'page' if request.endpoint == 'learn.listen' else 'false' }}"
-                    >Listening</a
-                  >
-                </li>
-                {% else %}
-                <li>
-                  <a
-                    href="{{ url_for('learn.hangul') }}"
-                    aria-current="{{ 'page' if request.endpoint in ['learn.hangul', 'learn.hangul_lesson'] else 'false' }}"
-                    >Hangul</a
-                  >
-                </li>
-                {% endif %}
-                {% if active_language and (active_language.code|has_patterns) %}
-                <li>
-                  <a
-                    href="{{ url_for('main.patterns') }}"
-                    aria-current="{{ 'page' if request.endpoint == 'main.patterns' else 'false' }}"
-                    >Pattern grid</a
-                  >
-                </li>
-                {% endif %}
-                {% if active_language and (active_language.code|has_constructs) %}
-                <li>
-                  <a
-                    href="{{ url_for('main.constructs') }}"
-                    aria-current="{{ 'page' if request.endpoint in ['main.constructs', 'main.construct_lesson'] else 'false' }}"
-                    >Constructs</a
-                  >
-                </li>
-                {% endif %}
-              </ul>
-            </details>
-          </li>
+          <div class="app-nav-section app-nav-section-last">
+            <p class="app-nav-label" id="nav-settings-label">Settings</p>
+            <ul aria-labelledby="nav-settings-label">
+              <li>
+                <a
+                  href="{{ url_for('main.settings') }}"
+                  aria-current="{{ 'page' if request.endpoint == 'main.settings' else 'false' }}"
+                  >Language &amp; reminders</a
+                >
+              </li>
+            </ul>
+          </div>
+        </nav>
 
-          <li class="nav-group">
-            <details
-              {% if request.endpoint in ['teacher.panel', 'learn.scenes', 'learn.scene_detail', 'learn.sound_gym'] %}class="is-active"{% endif %}
-            >
-              <summary>Practice</summary>
-              <ul class="nav-submenu">
-                <li>
-                  <a
-                    href="{{ url_for('teacher.panel') }}"
-                    aria-current="{{ 'page' if request.endpoint == 'teacher.panel' else 'false' }}"
-                    >Teacher</a
-                  >
-                </li>
-                {% if not active_language or active_language.code != 'am' %}
-                <li>
-                  <a
-                    href="{{ url_for('learn.scenes') }}"
-                    aria-current="{{ 'page' if request.endpoint in ['learn.scenes', 'learn.scene_detail'] else 'false' }}"
-                    >Scenes</a
-                  >
-                </li>
-                <li>
-                  <a
-                    href="{{ url_for('learn.sound_gym') }}"
-                    aria-current="{{ 'page' if request.endpoint == 'learn.sound_gym' else 'false' }}"
-                    >Sound Gym</a
-                  >
-                </li>
-                {% endif %}
-              </ul>
-            </details>
-          </li>
+        <p class="app-sidebar-note learn-meta">
+          Starter content, not native-checked.
+        </p>
+      </aside>
 
-          <li class="nav-group nav-group-last">
-            <details
-              {% if request.endpoint in ['main.library', 'main.dictionary', 'main.index', 'main.phrasebook', 'main.verbs'] %}class="is-active"{% endif %}
-            >
-              <summary>Words</summary>
-              <ul class="nav-submenu">
-                <li>
-                  <a
-                    href="{{ url_for('main.index') }}"
-                    aria-current="{{ 'page' if request.endpoint == 'main.index' else 'false' }}"
-                    >Look up</a
-                  >
-                </li>
-                <li>
-                  <a
-                    href="{{ url_for('main.phrasebook') }}"
-                    aria-current="{{ 'page' if request.endpoint == 'main.phrasebook' else 'false' }}"
-                    >Phrasebook</a
-                  >
-                </li>
-                <li>
-                  <a
-                    href="{{ url_for('main.verbs') }}"
-                    aria-current="{{ 'page' if request.endpoint == 'main.verbs' else 'false' }}"
-                    >Verb tables</a
-                  >
-                </li>
-                <li>
-                  <a
-                    href="{{ url_for('main.library') }}"
-                    aria-current="{{ 'page' if request.endpoint == 'main.library' else 'false' }}"
-                    >My terms</a
-                  >
-                </li>
-              </ul>
-            </details>
-          </li>
+      <div class="app-main">
+        <main class="container" id="main-content" tabindex="-1">
+          {% block content %}{% endblock %}
+        </main>
 
-          <li>
-            <a
-              href="{{ url_for('main.settings') }}"
-              aria-current="{{ 'page' if request.endpoint == 'main.settings' else 'false' }}"
-              >Settings</a
-            >
-          </li>
-        </ul>
+        <footer class="site-footer">
+          <p>
+            Kiku · learning
+            {{ active_language.name if active_language else 'a language' }}
+          </p>
+          <p class="learn-meta">
+            No raw audio is stored. Speech checks are evidence, not a
+            pronunciation grade.
+          </p>
+        </footer>
       </div>
-    </nav>
-
-    <main class="container" id="main-content" tabindex="-1">
-      {% block content %}{% endblock %}
-    </main>
+    </div>
 
     <dialog
       class="command-palette"
@@ -355,17 +368,6 @@
         <span><kbd>Esc</kbd> close</span>
       </div>
     </dialog>
-
-    <footer class="site-footer">
-      <p>
-        Kiku · learning
-        {{ active_language.name if active_language else 'a language' }}
-      </p>
-      <p class="learn-meta">
-        No raw audio is stored. Speech checks are evidence, not a pronunciation
-        grade.
-      </p>
-    </footer>
 
     <script src="{{ url_for('static', filename='js/app.js') }}?v={{ asset_version }}"></script>
     <script src="{{ url_for('static', filename='js/command_palette.js') }}?v={{ asset_version }}"></script>

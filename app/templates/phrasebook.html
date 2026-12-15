@@ -10,10 +10,9 @@
   <div class="page-head">
     <div>
       <p class="learn-eyebrow">Phrasebook</p>
-      <h2>{{ language.name }} phrases.</h2>
+      <h2>{{ language.name }} phrases</h2>
       <p class="learn-meta">
-        Common phrases, your saved lookups, and the deck in one place. Choose a
-        form and every row follows.
+        Pick a form on the left and every row follows.
       </p>
     </div>
     {% call page_help("kiku-help-phrasebook", "How the phrasebook works") %}
@@ -40,6 +39,8 @@
     {% endcall %}
   </div>
 
+  <div class="phrasebook-layout">
+    <aside class="phrasebook-rail" aria-label="Phrasebook controls">
   <form
     class="phrasebook-toolbar"
     method="get"
@@ -59,7 +60,13 @@
       />
       <input type="hidden" name="register" value="{{ register }}" />
       <input type="hidden" name="addressee" value="{{ addressee }}" />
-      <button type="submit" class="btn">Search</button>
+      <button
+        type="submit"
+        class="btn phrasebook-search-submit"
+        aria-label="Search phrases"
+      >
+        →
+      </button>
     </div>
 
     {% if register_choices %}
@@ -126,9 +133,6 @@
   <p class="learn-meta phrasebook-count" id="phrasebook-status" role="status">
     {{ visible_count }} phrase{% if visible_count != 1 %}s{% endif %}
   </p>
-  <p class="learn-meta phrasebook-starter-note">
-    Starter content, not native-checked. Listen before you rely on it.
-  </p>
 
   {% if groups|length > 1 %}
   <nav class="chip-row phrasebook-jump" aria-label="Jump to a category">
@@ -143,7 +147,9 @@
     {% endfor %}
   </nav>
   {% endif %}
+    </aside>
 
+    <div class="phrasebook-content">
   {% if groups %}
   <div id="phrasebook-groups">
     {% for category, group in groups %}
@@ -218,6 +224,8 @@
     </p>
   </div>
   {% endif %}
+    </div>
+  </div>
 </div>
 <script type="application/json" id="phrasebook-data">{{ rows|tojson }}</script>
 {% endblock %}

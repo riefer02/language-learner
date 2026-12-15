@@ -53,7 +53,7 @@ Rules:
 - The focus ring is `var(--focus)` at 3px with a 3px offset.
 
 Current debt: 42 unique hex values in the file, **13 outside `:root`**, and
-**508 raw px** values outside the scale. The stylesheet has more than 500
+**499 raw px** values outside the scale. The stylesheet has more than 500
 top-level class rules; they are being retired component by component, not in
 one risky rewrite.
 
@@ -62,19 +62,30 @@ one risky rewrite.
 The home route is **Today**, not the translation utility. `/` redirects to the
 learner’s language, and `/<lang>/` redirects to `/<lang>/learn`.
 
-Navigation is grouped so the learner does not have to parse eight equal links:
+Navigation is grouped so the learner does not have to parse eight equal links.
+Since 15 Dec 2026 it is a persistent **sidebar** (an application dashboard,
+not a top bar with dropdowns): a sticky topbar carries the brand, the global
+**Look up** field, and the `⌘K` trigger; the sidebar carries the language
+switch and four flat sections. Below 960px the sidebar becomes an off-canvas
+drawer opened by **Menu** (`#nav-toggle`).
 
 | Group | Contents |
 |---|---|
-| **Learn** | Today, Review, Progress, Hangul/Fidel, Pattern grid, Constructs (when the language has a pack) |
+| **Learn** | Today, Review, Progress, Hangul/Fidel, Listening, Pattern grid, Constructs (when the language has a pack) |
 | **Practice** | Teacher (Korean, Amharic), Scenes and Sound Gym (Korean only) |
-| **Words** | Look up, Phrasebook, My terms (Find words / Saved words / Looked up) |
+| **Words** | Look up, Phrasebook, Verb tables, My terms (Find words / Saved words / Looked up) |
 | **Settings** | Language, goal, timezone, reminders (one page) |
 
-- The current language is a persistent select in the header. Changing it lands
+- The current language is a persistent select in the sidebar. Changing it lands
   on Today in that language.
-- The header also carries **Look up**, the free-association search. It submits
+- The topbar also carries **Look up**, the free-association search. It submits
   `?q=…` to the Look up page, which searches/translates and plays the audio.
+- The page body uses the full remaining width (max 1240px). Tool pages fill it
+  with grids instead of a centered single column: Today is a 12-column board,
+  Phrasebook is a control rail plus a category board, Look up is a form rail
+  plus result, and My terms is a card grid.
+- Page headers are compact: a small eyebrow, a short title, and one line of
+  context; instructions stay behind `?`.
 - Script courses sit under **Learn**, not **Practice**; lessons carry a
   clickable course stepper.
 - **Phrasebook** is the reference surface: one row per meaning, with register
@@ -120,10 +131,16 @@ Live reference: **`/design`** (not linked from the learner nav).
 | `.scene-reply` (with `.help-tip`) | Collapsed natural reply + audio on a scene step |
 | `.content-flag` (with `.help-tip`) | Quiet correction form; flat until opened |
 | `.review-gradebar` | Sticky grading bar with the four buttons and keyboard hint |
-| `.nav-lookup` | Global header Look up field; submits `?q=` to the Look up page |
+| `.app-topbar` / `.app-sidebar` / `.app-nav` | App shell: sticky topbar, permanent navigation column, flat grouped links (`.app-nav-label`, active item `aria-current="page"`) |
+| `.app-scrim` / `.nav-toggle` | Mobile drawer: off-canvas sidebar below 960px, scrim closes on click, Escape returns focus to the toggle |
+| `.dashboard` | Today’s 12-column board: hero 8 cols, stats 4, cards 6; stacks below 820px |
+| `.phrasebook-layout` / `.phrasebook-rail` | Phrasebook control rail (filters, toggles, category jumps) beside the category board |
+| `.lookup-layout` / `.lookup-output` / `.lookup-empty` | Look up form rail beside the result or the empty-state hint |
+| `.dictionary-results` / `.term-list` | Auto-filling card grids on My terms |
+| `.nav-lookup` | Topbar Look up field; submits `?q=` to the Look up page |
 | `.course-stepper` | Clickable lesson nodes; current node is `aria-current="step"` |
-| `.dash-hero` / `.dash-stats` / `.dash-card` | Today dashboard: primary action, compact stats, continue/terms/phrasebook |
-| `.phrasebook-toolbar` / `.phrasebook-choice` | Phrasebook register/addressee lens: wrap-friendly links with `aria-current`, not a native select |
+| `.dash-hero` / `.dash-stats` / `.dash-card` | Today board pieces: primary action, compact stats, continue/terms/phrasebook |
+| `.phrasebook-toolbar` / `.phrasebook-choice` | Phrasebook register/addressee lens inside the rail: compact links with `aria-current`, not a native select |
 | `.phrasebook-row` / `.phrasebook-play` | One meaning per row: label, target text, romanization, one play control |
 | `.phrasebook-match` | Quiet “Closest form” note; never hide that the exact form is missing |
 | `.page-head` / `.page-help` | Page title + one-time instructions behind a `?` control |
@@ -145,7 +162,7 @@ Live reference: **`/design`** (not linked from the learner nav).
 </section>
 ```
 
-- `base.html` owns the single `<h1>` (brand) and `<main>`.
+- `base.html` owns the single `<h1>` (brand, in the topbar) and `<main>`.
 - Page titles are `<h2>`; sections are `<h3>`.
 - Page headers share one type/margin scale. `page-head` is the tool-page header
   and owns the `?` help control; `page-hero`, `learn-header`, and `dash-head`
@@ -156,7 +173,7 @@ Live reference: **`/design`** (not linked from the learner nav).
   click closes the panel.
 - Use `<label>` for every control. Icon-only controls need `aria-label`.
 - Use `aria-current="page"` on the active nav item.
-- Test at 390px; the nav collapses at 900px.
+- Test at 390px; the sidebar becomes a drawer at 960px (`max-width: 959px`).
 
 ## Accessibility contract
 

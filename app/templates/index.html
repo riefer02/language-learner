@@ -38,6 +38,7 @@
   {% endcall %}
 </div>
 
+<div class="lookup-layout">
 <section class="phrase-input" aria-label="Look up">
   {% if phrase_error %}
   <p class="learn-meta" role="status">{{ phrase_error }}</p>
@@ -122,6 +123,7 @@
   </div>
 </section>
 
+<div class="lookup-output">
 <section
   id="result"
   class="result{% if not phrase %} hidden{% endif %}"
@@ -162,6 +164,30 @@
     </div>
   </div>
 </section>
+
+<div
+  id="lookup-empty"
+  class="surface-card lookup-empty"
+  {% if phrase %}hidden{% endif %}
+>
+  <h3>Your phrase lands here.</h3>
+  <p class="learn-meta">
+    Type English on the left. Kiku translates the whole phrase for the
+    situation, plays it, and keeps it in My terms.
+  </p>
+  <div class="chip-row">
+    <a class="chip" href="{{ url_for('main.index', q='thank you', run=1) }}">thank you</a>
+    <a class="chip" href="{{ url_for('main.index', q='how are you?', run=1) }}">how are you?</a>
+    <a class="chip" href="{{ url_for('main.index', q='where is the bathroom?', run=1) }}">where's the bathroom?</a>
+    <a class="chip" href="{{ url_for('main.index', q='good morning', run=1) }}">good morning</a>
+  </div>
+  <p class="learn-meta">
+    Every lookup is kept, with audio, under
+    <a href="{{ url_for('main.library', tab='lookups') }}">My terms → Looked up</a>.
+  </p>
+</div>
+</div>
+</div>
 
 <div
   id="error-message"

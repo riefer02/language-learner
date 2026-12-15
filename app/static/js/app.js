@@ -131,19 +131,33 @@ document.addEventListener("keydown", function (e) {
   }
 });
 
-// Responsive navigation disclosure.
+// Responsive navigation drawer. The sidebar is permanent on desktop and an
+// off-canvas panel below the topbar on phones, so the toggle owns one class.
 (function () {
   const toggle = document.getElementById("nav-toggle");
   const menu = document.getElementById("primary-nav");
-  if (!toggle || !menu) return;
+  const sidebar = document.getElementById("app-sidebar");
+  const scrim = document.getElementById("app-scrim");
+  if (!toggle || !menu || !sidebar) return;
+
+  const drawerQuery = window.matchMedia("(max-width: 959px)");
 
   function setOpen(open) {
     toggle.setAttribute("aria-expanded", open ? "true" : "false");
-    menu.classList.toggle("is-open", open);
+    sidebar.classList.toggle("is-open", open);
+    document.body.classList.toggle("nav-open", open && drawerQuery.matches);
+    if (scrim) {
+      scrim.hidden = !open || !drawerQuery.matches;
+    }
   }
 
   toggle.addEventListener("click", function () {
-    setOpen(toggle.getAttribute("aria-expanded") !== "true");
+    const open = toggle.getAttribute("aria-expanded") !== "true";
+    setOpen(open);
+    if (open) {
+      const first = menu.querySelector("a");
+      if (first) first.focus();
+    }
   });
 
   menu.querySelectorAll("a").forEach(function (link) {
@@ -152,12 +166,29 @@ document.addEventListener("keydown", function (e) {
     });
   });
 
+  if (scrim) {
+    scrim.addEventListener("click", function () {
+      setOpen(false);
+      toggle.focus();
+    });
+  }
+
   document.addEventListener("keydown", function (event) {
     if (event.key === "Escape" && toggle.getAttribute("aria-expanded") === "true") {
       setOpen(false);
       toggle.focus();
     }
   });
+
+  function syncToViewport() {
+    if (!drawerQuery.matches) setOpen(false);
+  }
+
+  if (drawerQuery.addEventListener) {
+    drawerQuery.addEventListener("change", syncToViewport);
+  } else if (drawerQuery.addListener) {
+    drawerQuery.addListener(syncToViewport);
+  }
 })();
 
 // One-time page help: show it inline on the first visit, then behind the ?.
@@ -223,25 +254,6 @@ document.addEventListener("keydown", function (e) {
   });
 })();
 
-// Close open nav menus on Escape or an outside click.
-(function () {
-  const groups = [...document.querySelectorAll(".nav-group details")];
-  if (!groups.length) return;
-
-  document.addEventListener("click", function (event) {
-    if (event.target.closest(".nav-group")) return;
-    groups.forEach(function (details) {
-      details.open = false;
-    });
-  });
-
-  document.addEventListener("keydown", function (event) {
-    if (event.key !== "Escape") return;
-    groups.forEach(function (details) {
-      details.open = false;
-    });
-  });
-})();
 
 // Content reports: capture a correction without leaving the page. The server
 // keeps a snapshot and triage stays manual, so nothing here edits content.

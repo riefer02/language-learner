@@ -193,6 +193,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
       // Show result
       resultDiv.classList.remove("hidden");
+      const emptyPanel = document.getElementById("lookup-empty");
+      if (emptyPanel) {
+        emptyPanel.hidden = true;
+      }
 
       // Make the URL the state of the result we are showing. The id points at
       // the saved phrase, so back/forward and reload render from SQLite and

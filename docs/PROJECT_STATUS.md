@@ -1,4 +1,4 @@
-# Project Status — 14 December 2026
+# Project Status — 15 December 2026
 
 **Verdict:** a working local-first, single-user alpha for **Korean** and
 **Amharic**: FSRS review, dictionary and phrasebook, script bootcamps, pattern
@@ -92,6 +92,11 @@ alpha cohort.
 
 ## Recent milestones
 
+- **15 Dec 2026:** Application-dashboard shell: sticky topbar with global
+  Look up + `⌘K`, persistent left sidebar with flat Learn/Practice/Words/
+  Settings sections (off-canvas drawer below 960px), 12-column Today board,
+  Phrasebook control rail + category board, two-column Look up, card grids on
+  My terms; compact page headers; `ASSET_VERSION` `20261215r6`.
 - **14 Dec 2026:** Pattern grid + construct lessons + real-use sentence tasks,
   speaker provenance/correction flow, and 7/30-day `practice_evidence`
   check-ins on Today/Progress; migration `20261214_0021`; `ASSET_VERSION`

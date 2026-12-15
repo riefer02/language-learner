@@ -306,7 +306,9 @@ def test_old_dictionary_url_redirects_to_the_find_tab(client):
 def test_words_nav_drops_the_separate_dictionary_entry(client):
     client.get("/ko/learn")
     html = client.get("/ko/learn").data.decode()
-    nav = html.split("<summary>Words</summary>", 1)[1].split("</details>", 1)[0]
+    nav = html.split('id="nav-words-label"', 1)[1].split(
+        'id="nav-settings-label"', 1
+    )[0]
 
     assert "Look up" in nav
     assert "My terms" in nav

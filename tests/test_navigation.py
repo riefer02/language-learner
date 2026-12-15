@@ -7,16 +7,17 @@ from app.learning.service import get_or_create_local_user
 from app.models_language import Language
 
 
-def test_header_lookup_and_grouped_nav(client):
+def test_header_lookup_and_sidebar_nav(client):
     client.get("/ko/learn")
     page = client.get("/ko/learn")
 
     assert b'class="nav-lookup"' in page.data
     assert b'name="q"' in page.data
     assert b'action="/ko/translate"' in page.data
-    assert b"<summary>Learn</summary>" in page.data
-    assert b"<summary>Practice</summary>" in page.data
-    assert b"<summary>Words</summary>" in page.data
+    assert b'id="nav-learn-label">Learn</p>' in page.data
+    assert b'id="nav-practice-label">Practice</p>' in page.data
+    assert b'id="nav-words-label">Words</p>' in page.data
+    assert b'id="primary-nav"' in page.data
     assert b"Look up" in page.data
     assert b"Hangul" in page.data
     assert b"Resources" not in page.data
@@ -86,13 +87,16 @@ def test_amharic_nav_hides_practice_and_moves_fidel_to_learn(client, app):
         page = client.get(page.headers["Location"])
 
     # Amharic has the spoken teacher but not the Korean-only scenes or gym.
-    assert b"<summary>Practice</summary>" in page.data
-    practice = page.data.split(b"<summary>Practice</summary>", 1)[1]
-    practice = practice.split(b"</details>", 1)[0]
+    learn = page.data.split(b'id="nav-learn-label"', 1)[1].split(
+        b'id="nav-practice-label"', 1
+    )[0]
+    practice = page.data.split(b'id="nav-practice-label"', 1)[1].split(
+        b'id="nav-words-label"', 1
+    )[0]
     assert b"Teacher" in practice
     assert b"Scenes" not in practice
     assert b"Sound Gym" not in practice
-    assert b"Fidel" in page.data
+    assert b"Fidel" in learn
 
     fidel = client.get("/am/learn/fidel/fidel-1")
     assert fidel.status_code == 200
