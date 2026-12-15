@@ -7,10 +7,12 @@ main = Blueprint("main", __name__)
 # Imported for their route registrations on ``main``.
 from app.main import (  # noqa: F401
     commands,
+    constructs,
     content,
     conversations,
     design,
     home,
+    patterns,
     phrasebook,
     settings,
     system,

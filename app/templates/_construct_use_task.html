@@ -1,0 +1,58 @@
+{% set task = use_task %}
+{% set task_solved = use_task_solved|default(false) %}
+<div
+  class="construct-use-task{% if task_solved %} is-solved{% endif %}"
+  data-use-task
+  data-task-id="{{ task.id }}"
+  data-stage="{{ use_stage }}"
+  data-answer-url="{{ url_for('main.construct_attempt', slug=use_slug) }}"
+  data-language="{{ use_lang }}"
+>
+  <p
+    class="construct-use-prompt"
+    id="use-task-prompt-{{ use_slug }}-{{ task.id }}"
+  >
+    {{ task.prompt }}
+  </p>
+  <p class="construct-use-frame" lang="{{ use_lang }}">
+    {% if task.before %}<span>{{ task.before }}</span>{% endif %}
+    <span
+      class="construct-use-slot{% if task_solved %} is-built{% endif %}"
+      data-use-slot
+      aria-hidden="true"
+      >{% if task_solved %}{{ task.answer }}{% else %}____{% endif %}</span
+    >
+    {% if task.after %}<span>{{ task.after }}</span>{% endif %}
+  </p>
+  <div
+    class="construct-tiles"
+    role="group"
+    aria-labelledby="use-task-prompt-{{ use_slug }}-{{ task.id }}"
+  >
+    {% for tile in task.tiles %}
+    <button
+      type="button"
+      class="construct-tile{% if task_solved and tile == task.answer %} is-correct is-locked{% elif task_solved %} is-locked{% endif %}"
+      data-tile="{{ tile }}"
+      lang="{{ use_lang }}"
+      {% if task_solved %}disabled{% endif %}
+    >
+      {{ tile }}
+    </button>
+    {% endfor %}
+  </div>
+  {% if task_solved %}
+  <p class="construct-use-feedback learn-meta">
+    Correct. {{ task.translation }} {{ task.explanation }}
+  </p>
+  {% else %}
+  <p
+    class="construct-use-feedback learn-meta"
+    data-use-feedback
+    role="status"
+    aria-live="polite"
+    tabindex="-1"
+    hidden
+  ></p>
+  {% endif %}
+</div>

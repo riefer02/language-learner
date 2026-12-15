@@ -103,6 +103,53 @@
     </p>
   </section>
 
+  {% if checkins and checkins.has_data %}
+  <section class="learn-how" aria-labelledby="checkins-heading">
+    <h3 id="checkins-heading">Use check-ins</h3>
+    <div class="week-stats">
+      <div>
+        <b>{% if checkins.day7.done %}{{ checkins.day7.passed }}/{{ checkins.day7.done }}{% else %}—{% endif %}</b>
+        <span>7-day passed · {{ checkins.day7.eligible }} eligible</span>
+      </div>
+      <div>
+        <b>{% if checkins.day30.done %}{{ checkins.day30.passed }}/{{ checkins.day30.done }}{% else %}—{% endif %}</b>
+        <span>30-day passed · {{ checkins.day30.eligible }} eligible</span>
+      </div>
+      <div>
+        <b>{{ checkins.pending }}</b>
+        <span>check-ins due</span>
+      </div>
+    </div>
+    <p class="learn-meta">
+      Sentence-building check-ins from construct lessons, separate from FSRS
+      reviews. The first try is recorded; this is evidence, not a proficiency
+      score.
+    </p>
+    {% if checkins.lessons %}
+    <ul class="can-do-list">
+      {% for lesson in checkins.lessons %}
+      <li>
+        <span>{{ lesson.title }}</span>
+        <span class="learn-meta">
+          {% if not lesson.learned %}
+          No use baseline yet
+          {% elif lesson.due %}
+          {{ "Day 7" if lesson.due == "day7" else "Day 30" }} check-in due
+          {% elif lesson.day30 %}
+          30-day {{ "passed" if lesson.day30.passed else "not passed" }}
+          {% elif lesson.day7 %}
+          7-day {{ "passed" if lesson.day7.passed else "not passed" }}{% if lesson.day30 is none %} · 30-day coming due{% endif %}
+          {% else %}
+          Baseline saved
+          {% endif %}
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </section>
+  {% endif %}
+
   <section class="learn-how" aria-labelledby="can-do-heading">
     <h3 id="can-do-heading">What you can do</h3>
     {% if can_dos %}

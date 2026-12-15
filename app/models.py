@@ -465,10 +465,15 @@ class ContentReport(db.Model):
     phrase_id = db.Column(
         db.Integer, db.ForeignKey("phrase.id", ondelete="SET NULL"), nullable=True
     )
-    # Scenes live in code, not the database; this points at the step to edit.
+    # Scenes and constructs live in code, not the database; these point at the
+    # content to edit (a scene step, or a construct lesson/pair).
     scene_slug = db.Column(db.String(80), nullable=True)
     step_index = db.Column(db.Integer, nullable=True)
-    # review | library | dictionary | translate | teacher | scene
+    construct_slug = db.Column(db.String(80), nullable=True)
+    pair_index = db.Column(db.Integer, nullable=True)
+    # Optional speaker/learner credit for a suggestion or confirmation.
+    attribution = db.Column(db.String(80), nullable=True)
+    # review | library | dictionary | translate | teacher | scene | construct
     surface = db.Column(db.String(24), nullable=False)
     snapshot_text = db.Column(db.Text, nullable=True)
     # meaning | naturalness | register | spelling | audio | other
@@ -505,6 +510,79 @@ class ContentReport(db.Model):
             "phrase_id": self.phrase_id,
             "scene_slug": self.scene_slug,
             "step_index": self.step_index,
+            "construct_slug": self.construct_slug,
+            "pair_index": self.pair_index,
+            "attribution": self.attribution,
+            "created_at": self.created_at.isoformat()
+            if self.created_at
+            else None,
+        }
+
+
+class PracticeEvidence(db.Model):
+    """First-attempt evidence for a construct use task or delayed check-in.
+
+    Separate from FSRS review state: construct practice never creates review
+    cards or logs (pattern-grid practice stays client-side). A row is immutable
+    first-attempt evidence; the unique key stops retries overwriting it.
+    """
+
+    __tablename__ = "practice_evidence"
+    __table_args__ = (
+        db.UniqueConstraint(
+            "user_id",
+            "language_id",
+            "surface",
+            "slug",
+            "task_id",
+            "stage",
+            name="uq_practice_evidence_attempt",
+        ),
+        db.Index(
+            "ix_practice_evidence_user_lang_date",
+            "user_id",
+            "language_id",
+            "created_at",
+        ),
+        db.Index(
+            "ix_practice_evidence_lesson",
+            "user_id",
+            "language_id",
+            "surface",
+            "slug",
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(
+        db.Integer, db.ForeignKey("user.id", ondelete="CASCADE"), nullable=False
+    )
+    language_id = db.Column(
+        db.Integer, db.ForeignKey("language.id", ondelete="CASCADE"), nullable=False
+    )
+    # construct (pattern is reserved for future grid evidence)
+    surface = db.Column(db.String(24), nullable=False)
+    slug = db.Column(db.String(80), nullable=False)
+    task_id = db.Column(db.String(80), nullable=False)
+    # learn | day7 | day30
+    stage = db.Column(db.String(16), nullable=False)
+    passed = db.Column(db.Boolean, nullable=False, default=False)
+    answer_text = db.Column(db.String(300), nullable=True)
+    created_at = db.Column(
+        db.DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(UTC),
+    )
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "surface": self.surface,
+            "slug": self.slug,
+            "task_id": self.task_id,
+            "stage": self.stage,
+            "passed": self.passed,
+            "answer_text": self.answer_text,
             "created_at": self.created_at.isoformat()
             if self.created_at
             else None,

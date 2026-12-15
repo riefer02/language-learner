@@ -24,6 +24,32 @@
     {% endfor %}
   </div>
 
+  {% if active_language and (active_language.code|has_patterns) %}
+  <section class="teacher-panel">
+    <h3>Pattern grid</h3>
+    <p class="learn-meta">
+      See the consonant rows and seven vowel orders side by side, then tap the
+      cells to build words and practice finding the patterns.
+    </p>
+    <a class="btn btn-primary" href="{{ url_for('main.patterns') }}"
+      >Open the pattern grid</a
+    >
+  </section>
+  {% endif %}
+
+  {% if active_language and (active_language.code|has_constructs) %}
+  <section class="teacher-panel">
+    <h3>Construct lessons</h3>
+    <p class="learn-meta">
+      One small ending, a clean set of word pairs, and quick checks that make
+      the pattern stick.
+    </p>
+    <a class="btn btn-primary" href="{{ url_for('main.constructs') }}"
+      >Open construct lessons</a
+    >
+  </section>
+  {% endif %}
+
   <section class="teacher-panel">
     <h3>The seven orders</h3>
     <p class="learn-meta">

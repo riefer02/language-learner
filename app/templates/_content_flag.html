@@ -19,6 +19,12 @@
     {% if scene_slug is defined and scene_slug %}
     <input type="hidden" name="scene_slug" value="{{ scene_slug }}" />
     {% endif %}
+    {% if construct_slug is defined and construct_slug %}
+    <input type="hidden" name="construct_slug" value="{{ construct_slug }}" />
+    {% endif %}
+    {% if pair_index is defined and pair_index is not none %}
+    <input type="hidden" name="pair_index" value="{{ pair_index }}" />
+    {% endif %}
     {% if step_index is defined and step_index is not none %}
     <input type="hidden" name="step_index" value="{{ step_index }}" />
     {% endif %}
@@ -75,6 +81,22 @@
         rows="2"
         maxlength="1000"
       ></textarea>
+    </div>
+    <div class="form-group">
+      <label for="flag-attribution-{{ uid }}">
+        {% if surface == "construct" %}
+        Speaker's name (optional)
+        {% else %}
+        Your name (optional)
+        {% endif %}
+      </label>
+      <input
+        id="flag-attribution-{{ uid }}"
+        name="attribution"
+        type="text"
+        maxlength="80"
+        placeholder="{% if surface == 'construct' %}For speaker credit{% else %}For credit{% endif %}"
+      />
     </div>
 
     <button type="submit" class="btn">Send report</button>

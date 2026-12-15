@@ -1,6 +1,6 @@
 # Design System
 
-Current as of 1 December 2026. This is how Kiku’s UI is built and how to extend
+Current as of 14 December 2026. This is how Kiku’s UI is built and how to extend
 it without making the interface harder to understand.
 
 ## Framework decision
@@ -25,11 +25,10 @@ Why:
   copy — not utility-class generation.
 
 **Tailwind was considered and rejected for now.** It would require a Node
-toolchain and a rewrite of ~3,600 lines of CSS into template class strings. It
-does not fix navigation, language context, or page purpose by itself. Revisit
-Tailwind only if several contributors are editing the UI daily and utility
-classes become a shared convention. Until then, tokens + documented components
-are the professional layer.
+toolchain and a rewrite of the ~5,800-line stylesheet into template class
+strings. It does not fix navigation, language context, or page purpose by
+itself. Revisit only if several contributors edit the UI daily and utility
+classes become a shared convention.
 
 ## Token layers
 
@@ -67,7 +66,7 @@ Navigation is grouped so the learner does not have to parse eight equal links:
 
 | Group | Contents |
 |---|---|
-| **Learn** | Today, Review, Progress, Hangul/Fidel |
+| **Learn** | Today, Review, Progress, Hangul/Fidel, Pattern grid, Constructs (when the language has a pack) |
 | **Practice** | Teacher (Korean, Amharic), Scenes and Sound Gym (Korean only) |
 | **Words** | Look up, Phrasebook, My terms (Find words / Saved words / Looked up) |
 | **Settings** | Language, goal, timezone, reminders (one page) |
@@ -112,6 +111,11 @@ Live reference: **`/design`** (not linked from the learner nav).
 | `.teacher-suggest-toggle` / `.teacher-suggestion` | Teacher scaffold: the learner's suggested line, switched off in one click |
 | `.phrase-list` / `.phrase-entry` | Looks-up phrases: one row each with pronunciation, transliteration, addressee, a play button that works collapsed, and a caret that opens the detail |
 | `.verb-table` / `.verb-play` | Verb tables: one card per verb, a real table with form, transliteration, gloss, and a play button on every form |
+| `.pattern-table` / `.pattern-cell` / `.pattern-readout` / `.pattern-word` | Pattern grid: a language pack’s reading matrix; tap cells to build words, then practice finding them |
+| `.construct-formula` / `.construct-pair` / `.construct-options` | Construct lesson: rule pairs and generated MCQ practice reusing `.drill` / `.drill-option` |
+| `.construct-use-task` / `.construct-tile` / `.construct-use-slot` | One-tap sentence-frame use on lessons, Today’s quick win, and delayed check-ins |
+| `.construct-due` / `.construct-quickwin` / `.construct-checkin` | Today cards for due 7/30-day check-ins and the 30-second quick win; focused check-in card |
+| `.construct-speaker` / `_content_flag.html` | Provenance line and correction form; optional attribution (`Speaker’s name` on construct surfaces) |
 | `.fidel-glyph`, `.fidel-progress-bar` | Fidel trainer |
 | `.scene-reply` (with `.help-tip`) | Collapsed natural reply + audio on a scene step |
 | `.content-flag` (with `.help-tip`) | Quiet correction form; flat until opened |
@@ -160,8 +164,8 @@ Live reference: **`/design`** (not linked from the learner nav).
 - Visible focus ring on links, buttons, inputs, selects, summaries.
 - Native `<details>`/`<summary>` for disclosures and help.
 - `aria-expanded`/`aria-controls` on the mobile nav toggle.
-- Live regions: teacher status and transcript, fidel feedback, form errors,
-  command-palette result counts.
+- Live regions: teacher status and transcript, fidel/construct feedback, form
+  errors, command-palette result counts.
 - The command palette is a modal `<dialog>` with combobox/listbox semantics,
   `aria-activedescendant`, a focus trap, and focus restored to its trigger.
 - `prefers-reduced-motion` disables transitions and smooth scrolling.

@@ -177,6 +177,204 @@
     </table>
   </div>
 
+  <h4>Pattern grid</h4>
+  <p class="learn-meta">
+    Rows share one consonant and columns share one vowel or vowel order. The
+    same component renders any language pack: Amharic fidel families or Korean
+    syllable blocks. Cells are buttons; row and column headers highlight
+    together, and the readout turns tapped cells into a word with its meaning.
+    Practice mode reuses the same grid to ask for the cells of a word.
+  </p>
+  <div class="pattern-readout">
+    <div class="pattern-strip is-match">
+      <span class="pattern-tile">
+        <span class="pattern-tile-glyph" lang="am">ቡ</span>
+        <span class="pattern-tile-translit">bu</span>
+      </span>
+      <span class="pattern-operator">+</span>
+      <span class="pattern-tile">
+        <span class="pattern-tile-glyph" lang="am">ና</span>
+        <span class="pattern-tile-translit">na</span>
+      </span>
+      <span class="pattern-operator">=</span>
+      <span class="pattern-result">
+        <span class="pattern-result-glyph" lang="am">ቡና</span>
+      </span>
+    </div>
+    <p class="pattern-readout-meaning">buna · coffee</p>
+  </div>
+  <div class="pattern-grid-scroll">
+    <table class="pattern-table">
+      <caption class="sr-only">Pattern grid sample</caption>
+      <thead>
+        <tr>
+          <th scope="col" class="pattern-corner">Consonant</th>
+          <th scope="col" class="pattern-col-head">
+            <span class="pattern-axis-label">1st</span>
+            <span class="pattern-axis-detail">ä</span>
+            <span class="pattern-axis-hint">e as in bed</span>
+          </th>
+          <th scope="col" class="pattern-col-head">
+            <span class="pattern-axis-label">2nd</span>
+            <span class="pattern-axis-detail">u</span>
+            <span class="pattern-axis-hint">as in moon</span>
+          </th>
+          <th scope="col" class="pattern-col-head">
+            <span class="pattern-axis-label">4th</span>
+            <span class="pattern-axis-detail">a</span>
+            <span class="pattern-axis-hint">as in father</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row" class="pattern-row-head">
+            <span class="pattern-row-glyph" lang="am">በ</span>
+            <span class="pattern-row-detail">b</span>
+          </th>
+          <td class="pattern-cell-wrap">
+            <button
+              type="button"
+              class="pattern-cell"
+              aria-label="በ (bä) — b + ä"
+            >
+              <span class="pattern-cell-glyph" lang="am">በ</span>
+              <span class="pattern-cell-translit">bä</span>
+            </button>
+          </td>
+          <td class="pattern-cell-wrap">
+            <button
+              type="button"
+              class="pattern-cell is-selected"
+              aria-label="ቡ (bu) — b + u"
+            >
+              <span class="pattern-cell-glyph" lang="am">ቡ</span>
+              <span class="pattern-cell-translit">bu</span>
+            </button>
+          </td>
+          <td class="pattern-cell-wrap">
+            <button
+              type="button"
+              class="pattern-cell"
+              aria-label="ባ (ba) — b + a"
+            >
+              <span class="pattern-cell-glyph" lang="am">ባ</span>
+              <span class="pattern-cell-translit">ba</span>
+            </button>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row" class="pattern-row-head">
+            <span class="pattern-row-glyph" lang="am">ነ</span>
+            <span class="pattern-row-detail">n</span>
+          </th>
+          <td class="pattern-cell-wrap">
+            <button
+              type="button"
+              class="pattern-cell"
+              aria-label="ነ (nä) — n + ä"
+            >
+              <span class="pattern-cell-glyph" lang="am">ነ</span>
+              <span class="pattern-cell-translit">nä</span>
+            </button>
+          </td>
+          <td class="pattern-cell-wrap">
+            <button
+              type="button"
+              class="pattern-cell"
+              aria-label="ኑ (nu) — n + u"
+            >
+              <span class="pattern-cell-glyph" lang="am">ኑ</span>
+              <span class="pattern-cell-translit">nu</span>
+            </button>
+          </td>
+          <td class="pattern-cell-wrap">
+            <button
+              type="button"
+              class="pattern-cell is-selected"
+              aria-label="ና (na) — n + a"
+            >
+              <span class="pattern-cell-glyph" lang="am">ና</span>
+              <span class="pattern-cell-translit">na</span>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h4>Construct lesson</h4>
+  <p class="learn-meta">
+    A bespoke lesson for one productive rule. The pair shows base word, marker,
+    and built word; practice questions are generated from the same pairs, so
+    every language uses the same engine. Reuses the drill option styling.
+  </p>
+  <div class="construct-pair">
+    <div class="construct-formula">
+      <span class="construct-formula-tile">
+        <span class="construct-formula-glyph" lang="am">ምን</span>
+        <span class="construct-formula-translit">min</span>
+      </span>
+      <span class="construct-formula-operator" aria-hidden="true">+</span>
+      <span class="construct-formula-marker" lang="am">ም</span>
+      <span class="construct-formula-operator" aria-hidden="true">=</span>
+      <span class="construct-formula-tile construct-formula-result">
+        <span class="construct-formula-glyph" lang="am">ምንም</span>
+        <span class="construct-formula-translit">minim</span>
+      </span>
+    </div>
+    <p class="construct-pair-meaning">
+      <span>what</span>
+      <span class="construct-formula-operator" aria-hidden="true">→</span>
+      <span class="construct-result-meaning">nothing / anything</span>
+    </p>
+  </div>
+  <div class="drill-options construct-options" role="group" aria-label="Construct option sample">
+    <button type="button" class="drill-option construct-option">
+      <span class="construct-option-label" lang="am">ምንም</span>
+      <span class="construct-option-detail">minim</span>
+    </button>
+    <button type="button" class="drill-option construct-option incorrect">
+      <span class="construct-option-label" lang="am">ማንም</span>
+      <span class="construct-option-detail">manim</span>
+    </button>
+  </div>
+
+  <h4>Use-it task</h4>
+  <p class="learn-meta">
+    One tap completes a sentence frame. The server grades the tile and records
+    first-attempt evidence; the same component powers Today’s quick win and
+    the 7/30-day check-in. Speaker provenance and the correction form sit with
+    the lesson, never as an auto-verification button.
+  </p>
+  <div class="construct-use-task">
+    <p class="construct-use-prompt">Complete: “I saw nothing.”</p>
+    <p class="construct-use-frame" lang="am">
+      <span class="construct-use-slot is-built" aria-hidden="true">ምንም</span>
+      <span>አላየሁም</span>
+    </p>
+    <div class="construct-tiles" role="group" aria-label="Choose the missing word">
+      <button type="button" class="construct-tile is-correct is-locked" lang="am">
+        ምንም
+      </button>
+      <button type="button" class="construct-tile is-locked" lang="am">
+        ማንም
+      </button>
+    </div>
+    <p class="construct-use-feedback learn-meta">
+      Correct. I saw nothing. With a negative verb, ምንም means “nothing.”
+    </p>
+  </div>
+  <p class="learn-meta">
+    States: <code>.construct-tile.is-wrong</code> marks a rejected choice,
+    <code>.is-revealed</code> styles a check-in answer slot, and disabled /
+    <code>.is-locked</code> tiles lock the row after solving. Speaker check
+    line: “Hand-curated starter content, not native-checked.” /
+    “Native-checked by Speaker A on 2026-12-14.” The correction form lives in
+    <code>_content_flag.html</code> and adds an optional attribution field
+    (“Speaker’s name” on construct surfaces).
+  </p>
+
   <h4>Listening question</h4>
   <p class="learn-meta">
     Audio-first practice: one clip and four meanings. The whole row is the

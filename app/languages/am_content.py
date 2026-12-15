@@ -123,13 +123,13 @@ FIDEL_FAMILIES = [
 ]
 
 VOWEL_ORDERS = [
-    ("1st", "ä", "as in 'father'"),
-    ("2nd", "u", "as in 'boot'"),
-    ("3rd", "i", "as in 'feet'"),
-    ("4th", "a", "as in 'cat', longer"),
-    ("5th", "e", "as in 'bed'"),
-    ("6th", "ə", "a short central vowel"),
-    ("7th", "o", "as in 'go'"),
+    ("1st", "ä", "e as in bed"),
+    ("2nd", "u", "as in moon"),
+    ("3rd", "i", "as in meet"),
+    ("4th", "a", "as in father"),
+    ("5th", "e", "as in hey"),
+    ("6th", "ə", "bare consonant"),
+    ("7th", "o", "as in boat"),
 ]
 
 FIDEL_LESSONS = [

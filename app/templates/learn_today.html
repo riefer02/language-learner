@@ -79,6 +79,66 @@
     </div>
   </section>
 
+  {% if due_checks %}
+  <section
+    class="dash-card construct-due"
+    id="return-checks"
+    aria-labelledby="return-checks-heading"
+  >
+    <p class="dash-eyebrow">Use it again · due now</p>
+    <h3 id="return-checks-heading">Can you still do it?</h3>
+    <ul class="construct-due-list">
+      {% for item in due_checks %}
+      <li>
+        <div>
+          <strong>{{ item.lesson_title }}</strong>
+          <span class="learn-meta">{{ item.stage_label }} · due {{ item.due_at_local.strftime("%d %b") }}</span>
+        </div>
+        <a
+          class="btn"
+          href="{{ url_for('main.construct_lesson', slug=item.slug, check=item.stage) }}#construct-checkin"
+          >Start check-in</a
+        >
+      </li>
+      {% endfor %}
+    </ul>
+    {% if due_check_count > due_checks|length %}
+    <p class="learn-meta">+{{ due_check_count - due_checks|length }} more due.</p>
+    {% endif %}
+    <p class="learn-meta">
+      First try is recorded as delayed evidence — not a review card or a grade.
+    </p>
+  </section>
+  {% endif %}
+
+  {% if quick_win %}
+  <section
+    class="dash-card construct-quickwin"
+    id="quick-win"
+    aria-labelledby="quick-win-heading"
+  >
+    <p class="dash-eyebrow">Use it now · 30 seconds</p>
+    <h3 id="quick-win-heading">{{ quick_win.lesson.title }}</h3>
+    <p class="learn-meta">
+      {{ quick_win.lesson.rule_title }} · {{ quick_win.lesson.can_do }}
+    </p>
+    {% with use_task=quick_win.task, use_slug=quick_win.lesson.slug, use_stage="learn", use_lang=language.code %}
+      {% include "_construct_use_task.html" %}
+    {% endwith %}
+    <p class="learn-meta construct-quickwin-note">
+      A correct tap saves a use baseline and starts your 7- and 30-day
+      check-ins.
+    </p>
+    <p class="learn-meta">
+      <a
+        class="btn"
+        href="{{ url_for('main.construct_lesson', slug=quick_win.lesson.slug) }}"
+        >Open lesson</a
+      >
+    </p>
+  </section>
+  {% endif %}
+
   {% if next_mission %}
   <section class="dash-card dash-continue" aria-labelledby="dash-mission-heading">
     <div>
@@ -182,4 +242,8 @@
   </p>
   {% endif %}
 </div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/use_task_state.js') }}?v={{ asset_version }}"></script>
+<script src="{{ url_for('static', filename='js/use_task.js') }}?v={{ asset_version }}"></script>
 {% endblock %}

@@ -32,6 +32,32 @@
     </ul>
   </div>
 
+  {% if active_language and (active_language.code|has_patterns) %}
+  <div class="hangul-notes">
+    <strong>Pattern grid</strong>
+    <p>
+      See initial consonants and vowels side by side as one grid, then tap the
+      cells to build blocks and practice finding the patterns.
+    </p>
+    <a class="btn btn-primary" href="{{ url_for('main.patterns') }}"
+      >Open the pattern grid</a
+    >
+  </div>
+  {% endif %}
+
+  {% if active_language and (active_language.code|has_constructs) %}
+  <div class="hangul-notes">
+    <strong>Construct lessons</strong>
+    <p>
+      One small ending, a clean set of word pairs, and quick checks that make
+      the pattern stick.
+    </p>
+    <a class="btn btn-primary" href="{{ url_for('main.constructs') }}"
+      >Open construct lessons</a
+    >
+  </div>
+  {% endif %}
+
   <p class="onboarding-link">
     <a href="{{ url_for('learn.today') }}">Back to Today</a>
   </p>

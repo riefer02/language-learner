@@ -1,0 +1,285 @@
+{% extends "base.html" %}
+{% block title %} - Pattern grid{% endblock %}
+{% block content %}
+{% from "_macros.html" import page_help %}
+<div
+  class="patterns"
+  id="pattern-root"
+  data-language="{{ pack.language_code }}"
+  data-grid="{{ grid.slug }}"
+>
+  <div class="page-head">
+    <div>
+      <p class="learn-eyebrow">{{ pack.eyebrow }} · {{ pack.language_name }}</p>
+      <h2>{{ pack.heading }}</h2>
+      <p class="learn-meta">{{ pack.intro }}</p>
+      <p class="learn-meta pattern-provenance">{{ pack.provenance }}</p>
+    </div>
+    {% call page_help("kiku-help-patterns", "How to use the pattern grid") %}
+      <h3>How to use the pattern grid</h3>
+      <p>
+        Each row is one {{ grid.row_heading|lower }} and each column is one
+        {{ grid.column_heading|lower }}. Read across a row to hold the row
+        sound steady and change the column sound; read down a column to see the
+        same column sound with every row.
+      </p>
+      <p>
+        In <strong>Explore</strong>, tap cells to build a word. The strip shows
+        the glyphs and their reading; when it matches a word in this grid, its
+        meaning appears. Tap a word below to see the cells that build it.
+        Hovering or focusing a cell highlights its row and column.
+      </p>
+      <p>
+        Switch to <strong>Practice</strong> to build each word yourself. A wrong
+        tap tells you what that cell is; use <strong>Hint</strong> if you are
+        stuck. Words you build are remembered on this device.
+      </p>
+    {% endcall %}
+  </div>
+
+  {% if grids|length > 1 %}
+  <nav class="chip-row pattern-grid-tabs" aria-label="Choose a pattern grid">
+    {% for item in grids %}
+    <a
+      class="chip"
+      href="{{ url_for('main.patterns', grid=item.slug) }}"
+      aria-current="{{ 'page' if item.slug == grid.slug else 'false' }}"
+      >{{ item.title }}</a
+    >
+    {% endfor %}
+  </nav>
+  {% endif %}
+
+  <section
+    class="surface-card pattern-board"
+    aria-labelledby="pattern-board-title"
+  >
+    <header class="pattern-board-head">
+      <h3 id="pattern-board-title">{{ grid.title }}</h3>
+      <p class="learn-meta">{{ grid.summary }}</p>
+    </header>
+
+    <div class="pattern-toolbar">
+      <div class="pattern-mode" role="group" aria-label="Mode">
+        <button
+          type="button"
+          class="pattern-mode-btn"
+          data-pattern-mode="explore"
+          aria-pressed="true"
+        >
+          Explore
+        </button>
+        <button
+          type="button"
+          class="pattern-mode-btn"
+          data-pattern-mode="practice"
+          aria-pressed="false"
+        >
+          Practice
+        </button>
+      </div>
+      <p class="pattern-word-progress learn-meta" id="pattern-word-progress">
+        {% if grid.words %}
+        0 of {{ grid.words|length }} built
+        {% else %}
+        No words in this grid
+        {% endif %}
+      </p>
+    </div>
+
+    <div class="pattern-panel" data-pattern-panel="explore">
+      <div class="pattern-readout" id="pattern-readout">
+        <p class="learn-meta">
+          Tap a cell in the grid to start building a word.
+        </p>
+      </div>
+      <div class="pattern-controls">
+        <button type="button" class="btn" id="pattern-undo" disabled>
+          Undo
+        </button>
+        <button type="button" class="btn" id="pattern-clear" disabled>
+          Clear
+        </button>
+      </div>
+    </div>
+
+    <div class="pattern-panel" data-pattern-panel="practice" hidden>
+      <div class="pattern-practice-card">
+        <p class="learn-eyebrow">Build this word</p>
+        <p
+          class="pattern-target"
+          id="pattern-target"
+          lang="{{ pack.language_code }}"
+        >
+          —
+        </p>
+        <p class="pattern-target-meta">
+          <span id="pattern-target-translit"></span>
+          <span aria-hidden="true"> · </span>
+          <span id="pattern-target-gloss"></span>
+        </p>
+        <p class="learn-meta" id="pattern-practice-progress"></p>
+        <div class="pattern-controls">
+          <button type="button" class="btn" id="pattern-hint-btn">Hint</button>
+          <button type="button" class="btn" id="pattern-skip-btn">Skip</button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            id="pattern-next-btn"
+            disabled
+          >
+            Next word
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <p
+      class="pattern-status"
+      id="pattern-status"
+      role="status"
+      aria-live="polite"
+    ></p>
+
+    <div class="pattern-grid-scroll">
+      <table class="pattern-table" id="pattern-table">
+        <caption class="sr-only">
+          {{ grid.title }} — {{ grid.summary }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col" class="pattern-corner">{{ grid.row_heading }}</th>
+            {% for column in grid.columns %}
+            <th
+              scope="col"
+              class="pattern-col-head"
+              data-col-head="{{ column.key }}"
+            >
+              <span class="pattern-axis-label">{{ column.label }}</span>
+              {% if column.detail %}
+              <span class="pattern-axis-detail">{{ column.detail }}</span>
+              {% endif %} {% if column.hint %}
+              <span class="pattern-axis-hint">{{ column.hint }}</span>
+              {% endif %}
+            </th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row, cells in grid.row_pairs() %}
+          <tr>
+            <th
+              scope="row"
+              class="pattern-row-head"
+              data-row-head="{{ row.key }}"
+            >
+              <span class="pattern-row-glyph" lang="{{ pack.language_code }}"
+                >{{ row.label }}</span
+              >
+              {% if row.detail %}
+              <span class="pattern-row-detail">{{ row.detail }}</span>
+              {% endif %} {% if row.hint %}
+              <span class="pattern-axis-hint">{{ row.hint }}</span>
+              {% endif %}
+            </th>
+            {% for column, cell in cells %}
+            <td class="pattern-cell-wrap">
+              {% if cell %}
+              <button
+                type="button"
+                class="pattern-cell"
+                data-row="{{ row.key }}"
+                data-column="{{ column.key }}"
+                data-text="{{ cell.text }}"
+                data-transliteration="{{ cell.transliteration }}"
+                aria-label="{{ cell.text }} ({{ cell.transliteration }}) — {{ row.detail }} + {{ column.detail }}"
+              >
+                <span class="pattern-cell-glyph" lang="{{ pack.language_code }}"
+                  >{{ cell.text }}</span
+                >
+                <span class="pattern-cell-translit"
+                  >{{ cell.transliteration }}</span
+                >
+              </button>
+              {% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if grid.note %}
+    <p class="learn-meta pattern-note">{{ grid.note }}</p>
+    {% endif %}
+  </section>
+
+  <section
+    class="surface-card pattern-words"
+    aria-labelledby="pattern-words-title"
+  >
+    <div class="pattern-words-head">
+      <h3 id="pattern-words-title">Words in this grid</h3>
+      <p class="learn-meta">
+        Tap a word to see the cells that build it; switch to Practice to find
+        them yourself.
+      </p>
+    </div>
+    {% if grid.words %}
+    <ul class="pattern-word-list">
+      {% for word in grid.words %}
+      <li class="pattern-word-item">
+        <div class="pattern-word-row">
+          <button
+            type="button"
+            class="pattern-word"
+            data-word-index="{{ loop.index0 }}"
+            aria-label="{{ word.gloss }}: {{ word.text }} ({{ word.transliteration }})"
+          >
+            <span class="pattern-word-text" lang="{{ pack.language_code }}"
+              >{{ word.text }}</span
+            >
+            <span class="pattern-word-translit"
+              >{{ word.transliteration }}</span
+            >
+            <span class="pattern-word-gloss">{{ word.gloss }}</span>
+            {% if word.note %}
+            <span class="pattern-word-note">{{ word.note }}</span>
+            {% endif %}
+            <span class="pattern-word-check" aria-hidden="true">✓</span>
+          </button>
+          {% if word.audio_url %}
+          <button
+            type="button"
+            class="pattern-word-audio"
+            data-audio-src="{{ word.audio_url }}"
+            data-audio-label="{{ word.text }}"
+            aria-label="Play {{ word.text }}"
+          >
+            <span class="pattern-audio-icon" aria-hidden="true"></span>
+          </button>
+          {% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="empty-state">
+      <p>
+        No words fit this grid yet. Try another grid or seed a deck for this
+        language.
+      </p>
+    </div>
+    {% endif %}
+  </section>
+
+  <audio id="pattern-audio" preload="none"></audio>
+  <script type="application/json" id="pattern-data">
+    {{ pattern_data|tojson }}
+  </script>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/patterns.js') }}?v={{ asset_version }}"></script>
+{% endblock %}

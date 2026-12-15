@@ -77,6 +77,7 @@ jobs:
               "drill",
               "drill_attempt",
               "content_report",
+              "practice_evidence",
               "alembic_version",
           }
           missing = expected - tables
@@ -118,6 +119,36 @@ jobs:
               raise SystemExit("phrase register is missing after migration")
           if "korean_text" in phrase_columns:
               raise SystemExit("legacy phrase.korean_text column still exists")
+          report_columns = {
+              row[1]
+              for row in sqlite3.connect(path).execute("pragma table_info(content_report)")
+          }
+          if not {"construct_slug", "pair_index", "attribution"} <= report_columns:
+              raise SystemExit("construct report fields are missing after migration")
+          evidence_columns = {
+              row[1]
+              for row in sqlite3.connect(path).execute("pragma table_info(practice_evidence)")
+          }
+          if not {
+              "user_id",
+              "language_id",
+              "surface",
+              "slug",
+              "task_id",
+              "stage",
+              "passed",
+              "created_at",
+          } <= evidence_columns:
+              raise SystemExit("practice_evidence columns are missing")
+          evidence_indexes = {
+              row[1]
+              for row in sqlite3.connect(path).execute("pragma index_list(practice_evidence)")
+          }
+          if not {
+              "ix_practice_evidence_user_lang_date",
+              "ix_practice_evidence_lesson",
+          } <= evidence_indexes:
+              raise SystemExit("practice_evidence indexes are missing")
           print("migration schema ok:", sorted(tables))
           PY
 

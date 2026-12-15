@@ -2,8 +2,10 @@
 
 Kiku is a **local-first language-learning app**: Flask 2.0, SQLAlchemy 1.4,
 SQLite by default, server-rendered Jinja, vanilla JS. Python 3.12 in `./venv`.
-The product currently teaches **Korean** (voice teacher, scenes, Hangul) and
-**Amharic** (review deck, fidel bootcamp, dictionary). One local user, no accounts.
+It currently teaches **Korean** and **Amharic**. Both have FSRS review,
+dictionary, phrasebook, script courses, pattern grids, construct lessons, and
+the voice teacher; Korean-only surfaces are scenes and Sound Gym. One local
+user, no accounts.
 
 ## Read first
 
@@ -41,15 +43,18 @@ Never commit `.env`, `*.db`, `backups/`, `audio_output/`, or generated media.
 
 | Path | Responsibility |
 |---|---|
-| `app/models.py` | Core tables (`Item`, `ReviewCard`, `ReviewLog`, learner state); imports the two model modules below for metadata |
+| `app/models.py` | Core tables (`Item`, `ReviewCard`, `ReviewLog`, `ContentReport`, `PracticeEvidence`, learner state); imports the language and teacher model modules |
 | `app/models_language.py` | Language, Script, LevelScale, Course/Deck, ItemForm/ItemGloss, Dictionary, TermCard |
 | `app/models_teacher.py` | TeacherSession, TeacherTurn, Drill, DrillAttempt |
-| `app/main/` | `main` blueprint split by surface: home, content, phrasebook, commands, settings, system, translate, conversations, design |
+| `app/main/` | `main` blueprint: home, content, phrasebook, verbs, patterns, constructs, commands, settings, system, translate, conversations, design |
 | `app/learning/service.py` | Review queue, stats, streak, language resolution — every query is language-scoped |
 | `app/learning/dictionary.py` | Dictionary search, save-term, review-card handoff |
 | `app/learning/phrasebook.py` | Derived phrasebook rows: pack + deck + terms + lookups, register/addressee selection |
 | `app/learning/paradigm.py` | Verb-table registry; validates every pack grid at import |
 | `app/languages/paradigms.py` | Paradigm/Axis/Cell types; packs in `am_paradigms.py` / `ko_paradigms.py` |
+| `app/learning/patterns.py` | Pattern-grid registry + deck-word discovery; packs in `app/languages/*_patterns.py` |
+| `app/learning/constructs.py` | Construct registry, generated MCQ practice, check-in payloads; packs in `app/languages/*_constructs.py` |
+| `app/learning/evidence.py` | First-attempt `practice_evidence`, 7/30-day due check-ins, Progress summary, quick-win rotation |
 | `app/main/commands.py` | Language-scoped command-palette index (navigation, actions, phrases) |
 | `app/static/js/command_palette.js` | Global `⌘K` palette: fetch index, fuzzy match, recents, keyboard/a11y |
 | `app/learning/audit.py` | Read-only library/audio audit and the phrase dedupe plan |
@@ -75,6 +80,10 @@ load-bearing decision because FSRS is keyed by `(user, item, skill)`.
   API routes stay unprefixed and resolve language from the learner.
 - **Review scheduling:** teacher/drill paths may create a `ReviewCard`, but
   never call `apply_rating` to fabricate a review. Only the review page grades.
+- **Practice evidence:** construct use tasks record first-attempt evidence in
+  `practice_evidence`, never in FSRS tables; `day7`/`day30` check-ins are
+  server-graded and idempotent per attempt key. Pattern-grid practice is
+  client-side (`localStorage`) only.
 - **Teacher:** the OpenAI key stays server-side; tools are allowlisted; drill
   item IDs are intersected with the session's language; raw audio is never stored.
 - **Content corrections:** capture into `content_report` with a snapshot of what
@@ -88,7 +97,9 @@ load-bearing decision because FSRS is keyed by `(user, item, skill)`.
 - **Migrations:** never edit an applied migration. SQLite cannot batch-rebuild
   `phrase`/`item` while rows reference them with FKs on — use plain nullable
   `ADD COLUMN`, and add an old→new test that seeds referencing rows.
-- **OpenAI-only.** Do not add a Gemini/other provider without an explicit ask.
+- **Provider boundary.** OpenAI is the default provider; the Gemini Live
+  teacher adapter exists behind `TEACHER_PROVIDER=gemini_live`. Do not add
+  another provider/model without an explicit ask.
 
 ## Where does this change go?
 
@@ -96,9 +107,12 @@ load-bearing decision because FSRS is keyed by `(user, item, skill)`.
 |---|---|
 | New learner page | `app/main/` (or the owning blueprint) route under `/<lang_code>/` + template + JS + nav link + test |
 | Review/queue logic | `app/learning/service.py`, then tests in `tests/test_learning_loop.py` |
-| Dictionary/library | `app/learning/dictionary.py`, `app/main/content.py`, `templates/dictionary.html` |
+| Dictionary/library | `app/learning/dictionary.py`, `app/main/content.py`, `templates/library.html`, `templates/_find_words.html` |
 | Phrasebook | `app/languages/common_phrases.py` + `app/learning/phrasebook.py` + `app/main/phrasebook.py` + `templates/phrasebook.html` + `js/phrasebook.js` |
 | Verb table / conjugation | `app/languages/<code>_paradigms.py` + `app/learning/paradigm.py` + `app/main/verbs.py` + `templates/verbs.html` + `js/verbs.js` |
+| Pattern grid / reading matrix | `app/languages/<code>_patterns.py` + `app/learning/patterns.py` + `app/main/patterns.py` + `templates/patterns.html` + `js/patterns.js` |
+| Construct lesson / word-building rule | `app/languages/<code>_constructs.py` + `app/learning/constructs.py` + `app/main/constructs.py` + `templates/construct_*.html`, `_construct_use_task.html` + `js/constructs.js`, `use_task.js`, `use_task_state.js` |
+| Use check-ins / speaker reports | `app/learning/evidence.py` + `app/main/constructs.py` + `app/main/content.py` + `app/learning/cli.py` (`construct-audit`, `content-reports`) |
 | Command palette | `app/main/commands.py` + `templates/base.html` + `js/command_palette.js` + `css/style.css` |
 | Audio audit/cleanup | `app/learning/audit.py`, `app/learning/cli.py`, `app/utils/media.py` |
 | Teacher behavior/tool | `app/services/teacher.py` (`TOOL_SCHEMAS` + handler + `TOOL_HANDLERS`), route if new HTTP surface |
@@ -156,5 +170,6 @@ load-bearing decision because FSRS is keyed by `(user, item, skill)`.
 - `venv/bin/python -m pytest -q` passes.
 - A migration change upgrades a **fresh** DB and a **seeded legacy** DB.
 - A new page has a smoke test; a new tool has a fake-provider test.
+- Node contract tests pass (`node --test tests/js/*.test.js`) when JS helpers change.
 - `docs/PROJECT_STATUS.md` reflects any user-visible change.
 - Live API checks are manual and budgeted; ask before spending beyond cents.

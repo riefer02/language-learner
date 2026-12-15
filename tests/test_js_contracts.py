@@ -1,4 +1,4 @@
-"""Run the small Node contract tests for the Look up history helpers."""
+"""Run the small Node contract tests for shared browser helpers."""
 
 import shutil
 import subprocess
@@ -17,6 +17,7 @@ def test_translate_state_javascript_contract():
             "--test",
             "tests/js/translate_state.test.js",
             "tests/js/sw.test.js",
+            "tests/js/use_task_state.test.js",
         ],
         cwd=ROOT,
         check=False,

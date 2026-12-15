@@ -294,6 +294,15 @@ def register_learning_cli(app):
                 click.echo(
                     f"  scene:    {report.scene_slug} step {report.step_index}"
                 )
+            if report.construct_slug:
+                pair = (
+                    f" pair {report.pair_index}"
+                    if report.pair_index is not None
+                    else ""
+                )
+                click.echo(f"  construct: {report.construct_slug}{pair}")
+            if report.attribution:
+                click.echo(f"  credit:   {report.attribution}")
             if report.resolution_note:
                 click.echo(f"  resolved: {report.resolution_note}")
 
@@ -357,6 +366,11 @@ def register_learning_cli(app):
                 "If this report set the native-check, clear it with "
                 "`flask content-check <item_id> --uncheck`."
             )
+        if decision == "accepted" and report.construct_slug:
+            click.echo(
+                "Construct reports never mark a lesson checked automatically; "
+                "edit the pack's speaker/review fields after verifying."
+            )
         db.session.commit()
         click.echo(f"Report #{report.id} marked {report.status}.")
 
@@ -374,6 +388,39 @@ def register_learning_cli(app):
         item.reviewed_at = None if uncheck else datetime.now(UTC)
         db.session.commit()
         click.echo(f"Item #{item.id} is {item.review_status}.")
+
+    @app.cli.command("construct-audit")
+    @click.option(
+        "--language", "language_code", default=None, help="Limit to one code."
+    )
+    def construct_audit_command(language_code):
+        """Read-only speaker review status for construct lessons."""
+        from app.learning.constructs import CONSTRUCT_PACKS
+
+        packs = CONSTRUCT_PACKS
+        if language_code:
+            pack = packs.get(language_code)
+            if pack is None:
+                raise click.ClickException(
+                    f"No construct pack for {language_code}."
+                )
+            packs = {language_code: pack}
+        for code, pack in sorted(packs.items()):
+            language = Language.query.filter_by(code=code).first()
+            click.echo(f"{code}: {pack.provenance_label()}")
+            for lesson in pack.lessons:
+                reports = 0
+                if language is not None:
+                    reports = ContentReport.query.filter_by(
+                        language_id=language.id,
+                        surface="construct",
+                        construct_slug=lesson.slug,
+                        status="open",
+                    ).count()
+                click.echo(
+                    f"  {lesson.slug}: {lesson.provenance_label()}"
+                    f" · open reports: {reports}"
+                )
 
     @app.cli.command("generate-item-audio")
     @click.option("--limit", default=0, type=int, help="Only process N items.")

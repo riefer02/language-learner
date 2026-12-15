@@ -1,0 +1,355 @@
+{% extends "base.html" %}
+{% block title %} - {{ lesson.title }}{% endblock %}
+{% block content %}
+{% from "_macros.html" import page_help %}
+<div
+  class="learn construct-lesson"
+  id="construct-lesson"
+  data-language="{{ pack.language_code }}"
+  data-lesson="{{ lesson.slug }}"
+>
+  {% if not checkin %}
+  <script type="application/json" id="construct-data">
+    {{ construct_data|tojson }}
+  </script>
+  {% endif %}
+
+  <div class="review-top">
+    <a href="{{ url_for('main.constructs') }}">← All construct lessons</a>
+    <span class="review-count">
+      {{ pack.language_name }} · Lesson {{ lesson_number }} of
+      {{ lessons|length }}
+    </span>
+  </div>
+
+  {% if lessons|length > 1 %}
+    {% with stepper_lessons=lessons, current_slug=lesson.slug, stepper_endpoint='main.construct_lesson', stepper_label='Construct lessons' %}
+      {% include "_course_stepper.html" %}
+    {% endwith %}
+  {% endif %}
+
+  <div class="page-head">
+    <div>
+      <p class="learn-eyebrow">{{ pack.eyebrow }} · {{ pack.language_name }}</p>
+      <h2>{{ lesson.title }}</h2>
+      <p class="learn-sub">{{ lesson.summary }}</p>
+      {% if not checkin %}
+      <p class="learn-meta construct-provenance">
+        <a href="#construct-speaker-check"
+          >{{ "Native-checked" if lesson.review_state == "native_checked" else "Not native-checked" }} · Speaker check</a
+        >
+      </p>
+      {% endif %}
+    </div>
+    {% if not checkin %}
+    {% call page_help("kiku-help-constructs", "How construct lessons work") %}
+      <h3>How construct lessons work</h3>
+      <p>
+        The rule card explains one pattern. The pairs show the base word, the
+        marker, and the built word side by side. Read across a pair before you
+        start the practice.
+      </p>
+      <p>
+        <strong>Use it</strong> gives you real sentence frames: tap one word to
+        finish the sentence. The first successful build starts your 7- and
+        30-day check-in clocks.
+      </p>
+      <p>
+        Practice mixes three generated questions for every pair: build the
+        word, read its meaning, and find the word for a meaning. A wrong answer
+        lets you try again; the explanation appears when you get it right.
+      </p>
+      <p>
+        Check-ins return a fresh sentence at day 7 and another at day 30. They
+        are delayed evidence, not review cards or a proficiency score.
+      </p>
+    {% endcall %}
+    {% endif %}
+  </div>
+
+  {% if checkin %}
+  <section
+    class="surface-card construct-checkin"
+    id="construct-checkin"
+    aria-labelledby="construct-checkin-title"
+  >
+    <p class="learn-eyebrow">{{ checkin.stage_label }}</p>
+    <h3 id="construct-checkin-title">Can you still use it?</h3>
+    <p class="learn-meta">
+      One fresh sentence. Your first try is recorded as delayed evidence — not
+      a review card or a grade.
+    </p>
+    {% with use_task=checkin.task, use_slug=lesson.slug, use_stage=checkin.stage, use_lang=pack.language_code %}
+      {% include "_construct_use_task.html" %}
+    {% endwith %}
+    <p class="learn-meta">
+      <a href="{{ url_for('learn.today') }}">Back to Today</a> ·
+      <a href="{{ url_for('main.construct_lesson', slug=lesson.slug) }}">Review the full lesson instead</a>
+    </p>
+  </section>
+  {% else %}
+    {% if checkin_notice %}
+    <section class="surface-card construct-notice" role="status">
+      <p class="learn-meta">{{ checkin_notice }}</p>
+    </section>
+    {% endif %}
+
+    {% if lesson.can_do %}
+    <div class="construct-can-do">
+      <strong>Can-do:</strong> {{ lesson.can_do }}
+    </div>
+    {% endif %}
+
+    <section
+      class="surface-card construct-rule"
+      aria-labelledby="construct-rule-title"
+    >
+      <p class="learn-eyebrow">The rule</p>
+      <h3 id="construct-rule-title">{{ lesson.rule_title }}</h3>
+      <p class="construct-marker-row">
+        <span class="construct-marker-chip" lang="{{ pack.language_code }}"
+          >{{ lesson.marker_label() }}</span
+        >
+        <span class="learn-meta">one small marker, one big pattern</span>
+      </p>
+      {% for paragraph in lesson.explanation %}
+      <p>{{ paragraph }}</p>
+      {% endfor %}
+    </section>
+
+    <section
+      class="surface-card construct-pairs"
+      aria-labelledby="construct-pairs-title"
+    >
+      <h3 id="construct-pairs-title">See the pattern</h3>
+      <p class="learn-meta">
+        {{ lesson.pairs|length }} base words on the left; the same words with
+        the marker on the right.
+      </p>
+      <div class="construct-pair-list">
+        {% for pair in lesson.pairs %}
+        <div class="construct-pair">
+          <div class="construct-formula">
+            {% if lesson.marker_position == 'prefix' %}
+            <span class="construct-formula-marker" lang="{{ pack.language_code }}"
+              >{{ lesson.marker }}</span
+            >
+            <span class="construct-formula-operator" aria-hidden="true">+</span>
+            {% endif %}
+            <span class="construct-formula-tile">
+              <span class="construct-formula-glyph" lang="{{ pack.language_code }}"
+                >{{ pair.base.text }}</span
+              >
+              <span class="construct-formula-translit"
+                >{{ pair.base.transliteration }}</span
+              >
+            </span>
+            {% if lesson.marker_position == 'suffix' %}
+            <span class="construct-formula-operator" aria-hidden="true">+</span>
+            <span class="construct-formula-marker" lang="{{ pack.language_code }}"
+              >{{ lesson.marker }}</span
+            >
+            {% endif %}
+            {% if lesson.marker_position == 'none' %}
+            <span class="construct-formula-operator" aria-hidden="true">→</span>
+            {% else %}
+            <span class="construct-formula-operator" aria-hidden="true">=</span>
+            {% endif %}
+            <span class="construct-formula-tile construct-formula-result">
+              <span class="construct-formula-glyph" lang="{{ pack.language_code }}"
+                >{{ pair.result.text }}</span
+              >
+              <span class="construct-formula-translit"
+                >{{ pair.result.transliteration }}</span
+              >
+            </span>
+          </div>
+          <p class="construct-pair-meaning">
+            <span>{{ pair.base.gloss }}</span>
+            <span class="construct-formula-operator" aria-hidden="true">→</span>
+            <span class="construct-result-meaning">{{ pair.result.gloss }}</span>
+          </p>
+          {% if pair.base.audio_path or pair.result.audio_path %}
+          <div class="construct-form-audio-row">
+            {% if pair.base.audio_path %}
+            <audio
+              controls
+              preload="none"
+              src="{{ pair.base.audio_path }}"
+              aria-label="Play {{ pair.base.text }}"
+            ></audio>
+            {% if pair.base.speaker %}
+            <span class="learn-meta">{{ pair.base.speaker }}</span>
+            {% endif %}
+            {% endif %}
+            {% if pair.result.audio_path %}
+            <audio
+              controls
+              preload="none"
+              src="{{ pair.result.audio_path }}"
+              aria-label="Play {{ pair.result.text }}"
+            ></audio>
+            {% if pair.result.speaker %}
+            <span class="learn-meta">{{ pair.result.speaker }}</span>
+            {% endif %}
+            {% endif %}
+          </div>
+          {% endif %}
+          {% if pair.note %}
+          <p class="learn-meta construct-pair-note">{{ pair.note }}</p>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section
+      class="surface-card construct-use"
+      id="construct-use"
+      aria-labelledby="construct-use-title"
+    >
+      <p class="learn-eyebrow">Use it</p>
+      <h3 id="construct-use-title">One tap builds a real sentence.</h3>
+      <p class="learn-meta">
+        Pick the missing word for each frame. A correct build saves a use
+        baseline and starts your 7- and 30-day check-ins.
+      </p>
+      <p
+        class="learn-meta construct-use-count"
+        data-use-count
+        data-use-total="{{ lesson.uses|length }}"
+        data-use-built="{{ lesson_evidence.uses_built if lesson_evidence else 0 }}"
+      >
+        {{ lesson_evidence.uses_built if lesson_evidence else 0 }} /
+        {{ lesson.uses|length }} sentence tasks built
+      </p>
+      <div class="construct-use-list">
+        {% for task in lesson.uses %}
+        {% with use_task=task, use_slug=lesson.slug, use_stage="learn", use_lang=pack.language_code, use_task_solved=(lesson_evidence and task.id in lesson_evidence.built_task_ids) %}
+          {% include "_construct_use_task.html" %}
+        {% endwith %}
+        {% endfor %}
+      </div>
+      {% if lesson_evidence %}
+      <p
+        class="learn-meta construct-evidence-line"
+        data-evidence-line
+        data-baseline-state="{{ 'started' if lesson_evidence.learned else 'not-started' }}"
+      >
+        {% if not lesson_evidence.learned %}
+        Use baseline: not started.
+        {% elif lesson_evidence.due %}
+        Check-in ready:
+        <a href="{{ url_for('main.construct_lesson', slug=lesson.slug, check=lesson_evidence.due) }}#construct-checkin">
+          {{ "Day 7" if lesson_evidence.due == "day7" else "Day 30" }} check-in
+        </a>.
+        {% else %}
+        Use baseline saved. 7-day check-in:
+        {% if lesson_evidence.day7 %}{{ "passed" if lesson_evidence.day7.passed else "not passed" }}{% else %}coming due{% endif %};
+        30-day check-in:
+        {% if lesson_evidence.day30 %}{{ "passed" if lesson_evidence.day30.passed else "not passed" }}{% else %}coming due{% endif %}.
+        {% endif %}
+      </p>
+      {% endif %}
+    </section>
+
+    <section
+      class="surface-card construct-practice"
+      id="construct-practice"
+      aria-labelledby="construct-practice-title"
+    >
+      <div class="construct-practice-head">
+        <div>
+          <p class="learn-eyebrow">Practice</p>
+          <h3 id="construct-practice-title">Say it, then choose it.</h3>
+        </div>
+        <span class="review-count" id="construct-progress-label">
+          0 / {{ exercise_count }} done
+        </span>
+      </div>
+      <progress
+        class="construct-progress-bar"
+        id="construct-bar"
+        max="{{ exercise_count }}"
+        value="0"
+        aria-labelledby="construct-progress-label"
+      ></progress>
+      <noscript>
+        <p class="learn-meta">Practice needs JavaScript enabled.</p>
+      </noscript>
+      <div class="drill construct-drill" id="construct-drill">
+        <p class="learn-eyebrow" id="construct-kind"></p>
+        <p class="drill-prompt" id="construct-prompt" tabindex="-1">
+          Preparing practice…
+        </p>
+        <div
+          class="drill-options construct-options"
+          id="construct-options"
+          role="group"
+          aria-labelledby="construct-prompt"
+        ></div>
+        <p
+          class="drill-feedback construct-feedback"
+          id="construct-feedback"
+          role="status"
+          aria-live="polite"
+          hidden
+        ></p>
+        <div class="construct-controls">
+          <button
+            type="button"
+            class="btn btn-primary"
+            id="construct-next"
+            disabled
+          >
+            Next question
+          </button>
+        </div>
+      </div>
+    </section>
+
+    {% if lesson.notes %}
+    <section
+      class="surface-card construct-notes"
+      aria-labelledby="construct-notes-title"
+    >
+      <h3 id="construct-notes-title">Notes</h3>
+      <ul>
+        {% for note in lesson.notes %}
+        <li>{{ note }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+
+    <section
+      class="surface-card construct-speaker"
+      id="construct-speaker-check"
+      aria-labelledby="construct-speaker-title"
+    >
+      <h3 id="construct-speaker-title">Speaker check</h3>
+      <p class="learn-meta">
+        {{ lesson.provenance_label() }}
+        {% if lesson.source %}Source: {{ lesson.source }}{% endif %}
+      </p>
+      <p class="learn-meta">
+        Sitting with a native speaker? Read a pair or sentence together and
+        send a correction with their name for credit. Mention which pair or
+        sentence in the note. Reports are snapshots for human triage; they
+        never mark content verified automatically.
+      </p>
+      {% set construct_snapshot = lesson.title ~ " — " ~ lesson.rule_title ~ " — " ~ (lesson.pairs | map(attribute="result.text") | join(" / ")) %}
+      {% with surface="construct", construct_slug=lesson.slug, uid="construct-" ~ lesson.slug, snapshot_text=construct_snapshot %}
+        {% include "_content_flag.html" %}
+      {% endwith %}
+    </section>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% if not checkin %}
+<script src="{{ url_for('static', filename='js/constructs.js') }}?v={{ asset_version }}"></script>
+{% endif %}
+<script src="{{ url_for('static', filename='js/use_task_state.js') }}?v={{ asset_version }}"></script>
+<script src="{{ url_for('static', filename='js/use_task.js') }}?v={{ asset_version }}"></script>
+{% endblock %}

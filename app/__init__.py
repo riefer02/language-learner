@@ -18,7 +18,7 @@ from config import config
 
 # One query string for every static asset; bump this on a release so Chrome
 # never mixes a new template with an old CSS or JS file.
-ASSET_VERSION = "20261202r2"
+ASSET_VERSION = "20261214r11"
 
 db = SQLAlchemy()
 migrate = Migrate()
@@ -516,6 +516,18 @@ def create_app(config_name=None, overrides=None):
             or "\u3130" <= char <= "\u318f"
             for char in str(value)
         )
+
+    @app.template_filter("has_constructs")
+    def has_constructs(language_code):
+        from app.learning.constructs import constructs_for
+
+        return constructs_for(language_code) is not None
+
+    @app.template_filter("has_patterns")
+    def has_patterns(language_code):
+        from app.learning.patterns import patterns_for
+
+        return patterns_for(language_code) is not None
 
     _register_security_headers(app)
     _register_cli(app)

@@ -26,6 +26,11 @@ from app.learning.analytics import (
     weekly_recap,
 )
 from app.learning.dictionary import list_terms
+from app.learning.evidence import (
+    due_checkins,
+    evidence_summary,
+    next_quick_win,
+)
 from app.learning.hangul_data import HANGUL_LESSONS
 from app.learning.phrasebook import phrasebook_size
 from app.learning.scenes import (
@@ -148,12 +153,23 @@ def today():
     terms = list_terms(
         user.id, language_id=language.id if language else None
     )
+    quick_win = None
+    due_checks = []
+    if language is not None:
+        quick_win = next_quick_win(user.id, language.id, language.code)
+        due_checks = due_checkins(user.id, language.id)
+        timezone = learner_timezone()
+        for item in due_checks:
+            item["due_at_local"] = item["due_at"].astimezone(timezone)
     return render_template(
         "learn_today.html",
         summary=summary,
         terms=terms[:3],
         term_count=len(terms),
         user=user,
+        quick_win=quick_win,
+        due_checks=due_checks[:3],
+        due_check_count=len(due_checks),
         next_mission=(
             None
             if language and language.code == "am"
@@ -689,6 +705,9 @@ def progress():
         ),
         retention=retention_signal(
             user.id, language_id=language.id if language else None
+        ),
+        checkins=(
+            evidence_summary(user.id, language.id) if language else None
         ),
         language=language,
     )

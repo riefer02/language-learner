@@ -9,6 +9,7 @@ from app.languages.variants import (
     UNGENDERED_REGISTERS,
     addressee_label,
 )
+from app.learning.constructs import constructs_for
 from app.learning.dictionary import (
     count_terms,
     list_terms,
@@ -221,6 +222,7 @@ REPORT_SURFACES = {
     "translate",
     "teacher",
     "scene",
+    "construct",
 }
 REPORT_KINDS = {
     "meaning",
@@ -267,8 +269,32 @@ def api_content_report():
     step_index = _report_int(payload.get("step_index"))
     if step_index is not None and not 0 <= step_index <= 50:
         return _error("Invalid step index", 400)
-    if not any((item_id, phrase_id, scene_slug)):
-        return _error("A report needs an item, phrase, or scene step", 400)
+    construct_slug = (
+        str(payload.get("construct_slug") or "").strip()[:80] or None
+    )
+    raw_pair_index = payload.get("pair_index")
+    pair_index = None
+    if raw_pair_index not in (None, ""):
+        if isinstance(raw_pair_index, (bool, float)):
+            return _error("Invalid pair index", 400)
+        try:
+            pair_index = int(raw_pair_index)
+        except (TypeError, ValueError):
+            return _error("Invalid pair index", 400)
+    if surface == "construct" and not construct_slug:
+        return _error("A construct report needs a lesson slug", 400)
+    if surface != "construct" and (construct_slug or pair_index is not None):
+        return _error("Construct fields only apply to construct reports", 400)
+    if construct_slug and any((item_id, phrase_id, scene_slug)):
+        return _error(
+            "A report can only target one kind of content",
+            400,
+        )
+    if not any((item_id, phrase_id, scene_slug, construct_slug)):
+        return _error(
+            "A report needs an item, phrase, scene step, or construct lesson",
+            400,
+        )
 
     user = get_or_create_local_user()
     language = request_language()
@@ -293,7 +319,39 @@ def api_content_report():
     ):
         return _error("Phrase is outside the active language", 400)
 
-    if item is not None:
+    lesson = None
+    if construct_slug:
+        if language is None:
+            return _error("Active language not found", 400)
+        pack = constructs_for(language.code)
+        lesson = next(
+            (
+                item
+                for item in (pack.lessons if pack else ())
+                if item.slug == construct_slug
+            ),
+            None,
+        )
+        if lesson is None:
+            return _error("Construct lesson not found", 404)
+        if pair_index is not None and not 0 <= pair_index < len(lesson.pairs):
+            return _error("Invalid pair index", 400)
+
+    if lesson is not None:
+        snapshot = f"{lesson.title} — {lesson.rule_title}"
+        if pair_index is not None:
+            pair = lesson.pairs[pair_index]
+            snapshot = (
+                f"{snapshot} — {pair.base.text} → {pair.result.text}"
+            )
+        else:
+            pairs = " / ".join(
+                f"{pair.base.text} → {pair.result.text}"
+                for pair in lesson.pairs
+            )
+            snapshot = f"{snapshot} — {pairs}"
+        snapshot = snapshot[:500]
+    elif item is not None:
         snapshot = item.target_text
         if item.gloss:
             snapshot = f"{snapshot} — {item.gloss}"
@@ -322,6 +380,8 @@ def api_content_report():
         phrase_id=phrase.id if phrase is not None else None,
         scene_slug=scene_slug,
         step_index=step_index,
+        construct_slug=construct_slug,
+        pair_index=pair_index,
         surface=surface,
         snapshot_text=snapshot,
         kind=kind,
@@ -330,6 +390,9 @@ def api_content_report():
         ),
         context=str(payload.get("context") or "").strip()[:200] or None,
         note=str(payload.get("note") or "").strip()[:1000] or None,
+        attribution=(
+            str(payload.get("attribution") or "").strip()[:80] or None
+        ),
     )
     db.session.add(report)
     db.session.commit()

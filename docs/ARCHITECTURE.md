@@ -1,6 +1,6 @@
 # Architecture
 
-Current as of 1 December 2026. This is the map; `AGENTS.md` is the working
+Current as of 14 December 2026. This is the map; `AGENTS.md` is the working
 contract, `docs/PROJECT_STATUS.md` is the honest state, and
 `docs/architecture/00-decision-2026-11-23.md` is the decision record.
 
@@ -11,13 +11,13 @@ Browser (Jinja + vanilla JS)
    │  forms / fetch + CSRF
    ▼
 Flask blueprints
-   ├─ main        /<lang>/, dictionary, phrasebook, verbs, library, settings, translate, command-index, PWA, /design
+   ├─ main        /<lang>/, dictionary, phrasebook, verbs, patterns, constructs, library, settings, translate, command-index, PWA, /design
    ├─ learn       /learn, /learn/review, /learn/fidel, /learn/hangul, scenes
    ├─ onboarding  /welcome
    └─ teacher     /<lang>/learn/teacher, /api/teacher/*
    │
-   ├─ app/learning   review queue, FSRS, stats, scenes, dictionary, phrasebook, verb tables
-   ├─ app/languages  content packs + seeders (common phrases, variants, paradigms)
+   ├─ app/learning   review queue, FSRS, stats, scenes, dictionary, phrasebook, verb tables, pattern grids, construct lessons, practice evidence
+   ├─ app/languages  content packs + seeders (common phrases, variants, paradigms, patterns, constructs)
    ├─ app/services   AI clients, translation, audio, speech, teacher engine
    └─ app/utils      text, media, retries, rate limits, schemas
    ▼
@@ -60,9 +60,15 @@ language ──< language_script >── script
 - `review_log` is append-only history.
 - `term_card` is the personal library. Saving a term also ensures a review card.
 - `content_report` is a learner-flagged correction with a snapshot of what was
-  shown. Triage is manual and never rewrites content automatically.
+  shown. Triage is manual and never rewrites content automatically. It can
+  target `surface="construct"` with nullable `construct_slug`, `pair_index`,
+  and `attribution`.
 - `item.review_status` records provenance: `unchecked` or `native_checked`.
 - `can_do_artifact`, `scene_session`, `speech_attempt` are learner evidence.
+- `practice_evidence` is first-attempt evidence for construct sentence tasks
+  and delayed check-ins (`surface`, `slug`, `task_id`, `stage` = `learn` /
+  `day7` / `day30`, `passed`); it is separate from FSRS state and immutable
+  per `(user, language, surface, slug, task_id, stage)`.
 
 ### Teacher
 
@@ -187,6 +193,38 @@ them and runs `validate_tables` at import, which requires every `(row, column)`
 pair to be covered exactly once. The page renders the declared axes; it makes
 no model calls and creates no cards.
 
+Pattern grids (`/<lang>/patterns`) are the reading-script counterpart:
+`app/languages/{am,ko}_patterns.py` declare row × column matrices (Amharic:
+fidel consonant family × seven vowel orders; Korean: initial consonant × basic
+vowel) plus words that can be built from their cells.
+`app/learning/patterns.py` validates every pair and checks each word spells its
+listed cells in order; the route adds language-scoped deck items whose whole
+spelling fits the grid (read-only query, no cards, no model calls). Practice is
+client-side (`patterns.js`) with solved words stored in `localStorage`; stored
+deck audio is reused when an item has a clip, never synthesized at request
+time.
+
+Construct lessons (`/<lang>/constructs`) teach one productive rule at a time:
+`app/languages/{am,ko}_constructs.py` declare marker/position pairs (Amharic
+`-ም` question-word indefinites; Korean `-도` “also/too”) plus explanation,
+notes, checks, sentence-frame `uses` tasks, and two delayed `checkins` tasks.
+`app/languages/constructs.py` validates pairs (`base + marker = result`),
+checks, task tiles, and honest provenance fields. `app/learning/constructs.py`
+registers packs and generates the deterministic MCQ practice; `constructs.js`
+runs MCQ practice while `use_task.js` + `use_task_state.js` run one-tap
+sentence frames (also on Today’s quick win and check-ins).
+
+`POST /<lang>/constructs/<slug>/attempt` grades a tile server-side, records
+`practice_evidence`, and returns the full sentence + explanation.
+`app/learning/evidence.py` stores first-attempt evidence (`learn`, `day7`,
+`day30`), derives due check-ins and quick-win rotation, and feeds the separate
+Use check-ins section on Progress. Today surfaces due check-in links and a
+30-second quick win. Construct practice never creates review cards or logs and
+makes no model calls. Speaker provenance uses pack fields plus optional
+`/static/audio/` recordings; corrections flow through `ContentReport`
+(`surface="construct"`) and `flask construct-audit`. Languages without a pack
+404, and the Learn nav / command palette hide the link via `has_constructs`.
+
 ## Language support
 
 | Capability | Korean (`ko`) | Amharic (`am`) |
@@ -196,9 +234,11 @@ no model calls and creates no cards.
 | Dictionary / terms | yes | yes |
 | Phrasebook | 31 pack phrases + deck/lookups | deck/lookups + gendered forms |
 | Verb tables | 5 verbs × 2 tenses × 3 registers | 5 verbs × 2 tenses × 8 persons |
+| Pattern grid | 14 consonants × 10 vowels + 12 words | 3-row starter + full 33×7 fidel grid |
+| Construct lessons | `-도` “also/too” (5 pairs, 3 use tasks, 2 check-ins, 16 MCQ checks) | `-ም` indefinites (5 pairs, 3 use tasks, 2 check-ins, 16 MCQ checks) |
 | Pre-generated audio | all 30 items; 84 pack clips via CLI | all 70 items |
 | Scenes | 4 | no |
-| Voice teacher | yes | no realtime tutor (`am` transcription is unsupported) |
+| Voice teacher | yes (OpenAI Realtime default) | yes (auto-detect transcription; quality unverified) |
 | Speech checks | transcript-based | disabled |
 | Translation | yes | yes |
 
@@ -208,7 +248,8 @@ preference → `ko` fallback. Content packs should not edit core routes.
 ## Frontend
 
 - Jinja templates extend `base.html`; one JS file per page under
-  `app/static/js/`, included via `{% block scripts %}`.
+  `app/static/js/` (plus shared pure helpers such as `use_task_state.js`),
+  included via `{% block scripts %}`.
 - The global command palette (`command_palette.js`) loads
   `/api/command-index?lang=<code>` once and does local matching. The phrasebook
   and command index both derive from `app/learning/phrasebook.py`; neither
@@ -232,9 +273,11 @@ preference → `ko` fallback. Content packs should not edit core routes.
 ## Known structural debt
 
 1. **Content is starter-depth.** Amharic needs native review and audio review;
-   fidel needs native audio; scenes are Korean-only.
+   fidel and construct lessons need native audio/speaker checks; scenes are
+   Korean-only.
 2. **No accounts.** Every feature assumes the single local user.
-3. **Amharic ASR/TTS quality is not usable**; do not enable speech features.
+3. **Amharic ASR/TTS quality is unverified/provider-limited**; do not enable
+   speech checks or claim pronunciation feedback.
 4. **Korean-only surfaces remain** (scenes, Hangul, Sound Gym, conversations).
    The live Teacher is the exception: its prompt, transcription, and items are
    language-scoped, so it runs in Korean and Amharic.

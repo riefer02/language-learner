@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %} - Construct lessons{% endblock %}
+{% block content %}
+<div class="learn">
+  <div class="learn-header">
+    <p class="learn-eyebrow">{{ pack.eyebrow }} · {{ pack.language_name }}</p>
+    <h2>{{ pack.heading }}</h2>
+    <p class="learn-sub">{{ pack.intro }}</p>
+    <p class="learn-meta">{{ pack.provenance_label() }}</p>
+  </div>
+
+  <div class="construct-list">
+    {% for lesson in lessons %}
+    <a
+      class="construct-card"
+      href="{{ url_for('main.construct_lesson', slug=lesson.slug) }}"
+    >
+      <span class="learn-eyebrow">Construct lesson</span>
+      <h3>{{ lesson.title }}</h3>
+      <p>{{ lesson.summary }}</p>
+      <p class="learn-meta">
+        {{ lesson.pairs|length }} pairs ·
+        {{ lesson.uses|length }} sentence tasks ·
+        {{ lesson.exercise_count() }} questions ·
+        <span lang="{{ pack.language_code }}">{{ lesson.marker_label() }}</span>
+      </p>
+      <p class="chip-row">
+        <span class="chip">
+          {% if lesson.review_state == 'native_checked' %}
+          Native-checked by {{ lesson.speaker }}
+          {% else %}
+          Starter · not native-checked
+          {% endif %}
+        </span>
+      </p>
+    </a>
+    {% endfor %}
+  </div>
+
+  <p class="onboarding-link">
+    <a href="{{ url_for('learn.today') }}">Back to Today</a>
+  </p>
+</div>
+{% endblock %}

@@ -152,7 +152,7 @@
         <ul id="primary-nav">
           <li class="nav-group">
             <details
-              {% if request.endpoint in ['learn.today', 'learn.review', 'learn.review_complete', 'learn.progress', 'learn.hangul', 'learn.hangul_lesson', 'learn.fidel', 'learn.fidel_lesson'] %}class="is-active"{% endif %}
+              {% if request.endpoint in ['learn.today', 'learn.review', 'learn.review_complete', 'learn.progress', 'learn.hangul', 'learn.hangul_lesson', 'learn.fidel', 'learn.fidel_lesson', 'main.patterns', 'main.constructs', 'main.construct_lesson'] %}class="is-active"{% endif %}
             >
               <summary>Learn</summary>
               <ul class="nav-submenu">
@@ -198,6 +198,24 @@
                     href="{{ url_for('learn.hangul') }}"
                     aria-current="{{ 'page' if request.endpoint in ['learn.hangul', 'learn.hangul_lesson'] else 'false' }}"
                     >Hangul</a
+                  >
+                </li>
+                {% endif %}
+                {% if active_language and (active_language.code|has_patterns) %}
+                <li>
+                  <a
+                    href="{{ url_for('main.patterns') }}"
+                    aria-current="{{ 'page' if request.endpoint == 'main.patterns' else 'false' }}"
+                    >Pattern grid</a
+                  >
+                </li>
+                {% endif %}
+                {% if active_language and (active_language.code|has_constructs) %}
+                <li>
+                  <a
+                    href="{{ url_for('main.constructs') }}"
+                    aria-current="{{ 'page' if request.endpoint in ['main.constructs', 'main.construct_lesson'] else 'false' }}"
+                    >Constructs</a
                   >
                 </li>
                 {% endif %}

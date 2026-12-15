@@ -352,3 +352,124 @@ def test_amharic_phrases_get_the_legacy_register_backfill(tmp_path):
         assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
     finally:
         connection.close()
+
+
+def test_construct_evidence_migration_keeps_existing_reports(tmp_path):
+    db_path = tmp_path / "construct-evidence.db"
+    _flask(db_path, "db", "upgrade", "20261126_0020")
+
+    connection = sqlite3.connect(db_path)
+    try:
+        connection.execute(
+            "INSERT INTO user (display_name, is_local, created_at) "
+            "VALUES ('Learner', 1, CURRENT_TIMESTAMP)"
+        )
+        connection.execute(
+            "INSERT OR IGNORE INTO language "
+            "(code, name, native_name, direction, is_active, created_at, updated_at) "
+            "VALUES ('am', 'Amharic', 'አማርኛ', 'ltr', 1, "
+            "CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+        )
+        language_id = connection.execute(
+            "SELECT id FROM language WHERE code = 'am'"
+        ).fetchone()[0]
+        connection.execute(
+            "INSERT INTO item "
+            "(item_type, target_text, gloss, level, default_skill, created_at) "
+            "VALUES ('lexeme', '커피', 'coffee', 1, 'recognize', CURRENT_TIMESTAMP)"
+        )
+        item_id = connection.execute("SELECT id FROM item").fetchone()[0]
+        connection.execute(
+            "INSERT INTO content_report "
+            "(user_id, item_id, surface, kind, status, created_at, snapshot_text) "
+            "VALUES (1, ?, 'review', 'naturalness', 'open', CURRENT_TIMESTAMP, "
+            "'legacy report')",
+            (item_id,),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+    _flask(db_path, "db", "upgrade", "head")
+
+    connection = sqlite3.connect(db_path)
+    try:
+        columns = {
+            row[1]
+            for row in connection.execute("PRAGMA table_info(content_report)")
+        }
+        assert {"construct_slug", "pair_index", "attribution"} <= columns
+        legacy = connection.execute(
+            "SELECT construct_slug, pair_index, attribution, item_id, "
+            "snapshot_text FROM content_report"
+        ).fetchone()
+        assert legacy[0] is None
+        assert legacy[1] is None
+        assert legacy[2] is None
+        assert legacy[3] == item_id
+        assert legacy[4] == "legacy report"
+        tables = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            )
+        }
+        assert "practice_evidence" in tables
+        indexes = {
+            row[1]
+            for row in connection.execute("PRAGMA index_list(practice_evidence)")
+        }
+        assert {
+            "ix_practice_evidence_user_lang_date",
+            "ix_practice_evidence_lesson",
+        } <= indexes
+        connection.execute(
+            "INSERT INTO practice_evidence "
+            "(user_id, language_id, surface, slug, task_id, stage, passed, "
+            "answer_text, created_at) "
+            "VALUES (1, ?, 'construct', 'final-m', 'saw-nothing', 'learn', 1, "
+            "'ምንም', CURRENT_TIMESTAMP)",
+            (language_id,),
+        )
+        try:
+            connection.execute(
+                "INSERT INTO practice_evidence "
+                "(user_id, language_id, surface, slug, task_id, stage, passed, "
+                "answer_text, created_at) "
+                "VALUES (1, ?, 'construct', 'final-m', 'saw-nothing', 'learn', 0, "
+                "'ምንም', CURRENT_TIMESTAMP)",
+                (language_id,),
+            )
+            raise AssertionError("duplicate evidence should be rejected")
+        except sqlite3.IntegrityError:
+            pass
+        connection.commit()
+    finally:
+        connection.close()
+
+    _flask(db_path, "db", "downgrade", "20261126_0020")
+
+    connection = sqlite3.connect(db_path)
+    try:
+        columns = {
+            row[1]
+            for row in connection.execute("PRAGMA table_info(content_report)")
+        }
+        assert "construct_slug" not in columns
+        assert "pair_index" not in columns
+        assert "attribution" not in columns
+        tables = {
+            row[0]
+            for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            )
+        }
+        assert "practice_evidence" not in tables
+        report = connection.execute(
+            "SELECT item_id, snapshot_text FROM content_report"
+        ).fetchone()
+        assert report[0] == item_id
+        assert report[1] == "legacy report"
+        assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
+    finally:
+        connection.close()
