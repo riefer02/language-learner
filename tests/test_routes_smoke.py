@@ -118,7 +118,7 @@ def test_navigation_has_brand_link_and_mobile_toggle(client):
     page = client.get("/ko/learn")
     assert b'class="brand"' in page.data
     assert b'id="nav-toggle"' in page.data
-    assert b'aria-controls="primary-nav"' in page.data
+    assert b'aria-controls="app-sidebar"' in page.data
     assert b'id="primary-nav"' in page.data
 
 

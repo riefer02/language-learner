@@ -138,6 +138,7 @@ document.addEventListener("keydown", function (e) {
   const menu = document.getElementById("primary-nav");
   const sidebar = document.getElementById("app-sidebar");
   const scrim = document.getElementById("app-scrim");
+  const main = document.querySelector(".app-main");
   if (!toggle || !menu || !sidebar) return;
 
   const drawerQuery = window.matchMedia("(max-width: 959px)");
@@ -146,8 +147,14 @@ document.addEventListener("keydown", function (e) {
     toggle.setAttribute("aria-expanded", open ? "true" : "false");
     sidebar.classList.toggle("is-open", open);
     document.body.classList.toggle("nav-open", open && drawerQuery.matches);
+    const modal = open && drawerQuery.matches;
     if (scrim) {
-      scrim.hidden = !open || !drawerQuery.matches;
+      scrim.hidden = !modal;
+    }
+    if (main) {
+      main.inert = modal;
+      if (modal) main.setAttribute("aria-hidden", "true");
+      else main.removeAttribute("aria-hidden");
     }
   }
 

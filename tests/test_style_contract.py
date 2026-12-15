@@ -15,8 +15,8 @@ TEMPLATE_DIR = Path(__file__).resolve().parents[1] / "app" / "templates"
 # Current debt after the first token sweep. These may go down, never up.
 MAX_UNIQUE_HEX = 13
 MAX_HEX_DECLARATIONS = 18
-MAX_RAW_PX = 499
-MAX_RAW_RGB = 22
+MAX_RAW_PX = 474
+MAX_RAW_RGB = 19
 MAX_NAMED_WHITE = 37
 
 
@@ -70,9 +70,18 @@ def test_style_contract_nav_is_one_vertical_rail():
     assert rail is not None
     assert "flex-direction: column" in rail.group(1)
 
-    drawer = re.search(r"@media \(max-width: 959px\)\s*\{(.*?)\n\}", css, re.DOTALL)
+    drawer = re.search(
+        r"@media \(max-width: 59\.9375rem\)\s*\{(.*?)\n\}", css, re.DOTALL
+    )
     assert drawer is not None
     assert ".app-sidebar.is-open" in drawer.group(1)
+
+
+def test_no_js_hides_controls_that_need_scripts():
+    css = CSS_PATH.read_text()
+
+    assert re.search(r"html\.no-js \.nav-toggle\s*\{\s*display: none", css)
+    assert re.search(r"html\.no-js \.command-trigger\s*\{\s*display: none", css)
 
 
 def test_removed_header_nav_selectors_are_gone():

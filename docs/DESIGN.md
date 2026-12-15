@@ -53,7 +53,7 @@ Rules:
 - The focus ring is `var(--focus)` at 3px with a 3px offset.
 
 Current debt: 42 unique hex values in the file, **13 outside `:root`**, and
-**499 raw px** values outside the scale. The stylesheet has more than 500
+**474 raw px** values outside the scale. The stylesheet has more than 500
 top-level class rules; they are being retired component by component, not in
 one risky rewrite.
 
