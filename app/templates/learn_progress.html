@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %} - Progress{% endblock %}
 {% block content %}
+{% from "_audio_curriculum.html" import audio_curriculum as audio_curriculum_widget %}
 <div class="learn">
   <div class="learn-header">
     <p class="learn-eyebrow">Your {{ language.name if language else 'Korean' }}</p>
@@ -46,6 +47,10 @@
     <p>No cards yet. Start a review to build your skill map.</p>
     {% endfor %}
   </section>
+
+  {% if audio_curriculum %}
+  {{ audio_curriculum_widget(audio_curriculum, language.code) }}
+  {% endif %}
 
   <section class="learn-how" aria-labelledby="week-heading">
     <h3 id="week-heading">Last 7 days</h3>
@@ -213,4 +218,9 @@
     </a>
   </div>
 </div>
+{% endblock %}
+{% block scripts %}
+{% if audio_curriculum %}
+<script src="{{ url_for('static', filename='js/audio_lessons.js') }}?v={{ asset_version }}" defer></script>
+{% endif %}
 {% endblock %}

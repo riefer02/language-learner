@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %} - Audio lessons{% endblock %}
+{% block content %}
+{% from "_macros.html" import page_help %}
+{% from "_audio_curriculum.html" import audio_curriculum %}
+<div class="page-head">
+  <div>
+    <h2>Audio lessons</h2>
+    <p class="learn-meta">Listen to a conversation and speak when you hear the cue.</p>
+  </div>
+  {% call page_help("kiku-help-audio-lessons", "How to practice with audio lessons") %}
+    <h3>How to practice</h3>
+    <p>Answer aloud after the soft tone, then compare your answer with the recording. Pause the player if you need more time.</p>
+    <p>Choose a response time before playing or downloading. Mark the lesson complete whenever you finish it.</p>
+  {% endcall %}
+</div>
+
+{% if lesson %}
+{{ audio_curriculum(lessons, g.lang_code, lesson.slug, extra or none) }}
+{% set play_url = url_for('main.audio_lesson_file', slug=lesson.slug, audio_format=play_format, extra=extra or none) %}
+<div class="audio-lesson-layout">
+  <section class="surface-card audio-lesson-player" aria-labelledby="audio-lesson-title">
+    <header>
+      <h3 id="audio-lesson-title">{{ track.title }}</h3>
+      {% if track.curriculum %}
+      <p>{{ track.curriculum.goal }}</p>
+      {% endif %}
+      <p class="learn-meta">{{ clock(track.duration) }} · {{ track.chapters|length }} chapters</p>
+    </header>
+    {% if lesson.paces|length > 1 %}
+    <nav class="chip-row audio-pacing" aria-label="Response time">
+      {% for pace in lesson.paces|sort %}
+      <a class="chip" href="{{ url_for('main.audio_lessons', lesson=lesson.slug, extra=pace) }}"
+        {% if pace == extra %}aria-current="page"{% endif %}>
+        {{ "Standard pauses" if pace == 0 else "+" ~ pace ~ " seconds per reply" }}
+      </a>
+      {% endfor %}
+    </nav>
+    {% elif extra %}
+    <p class="learn-meta">{{ extra }} extra seconds per reply</p>
+    {% endif %}
+    <audio id="lesson-player" src="{{ play_url }}" controls preload="metadata" aria-labelledby="audio-lesson-title"
+      data-slug="{{ lesson.slug }}" data-version="{{ track.modified_ns }}">
+      <a href="{{ play_url }}">Open audio</a>
+    </audio>
+    <p id="lesson-player-status" class="learn-meta" role="status" hidden></p>
+    <div class="audio-lesson-downloads">
+      <button type="button" id="audio-resume" class="btn btn-primary" hidden>Resume</button>
+      <button type="button" id="audio-complete" class="btn" hidden>Mark complete</button>
+    </div>
+    <div class="audio-lesson-downloads">
+      {% for audio_format in formats %}
+      <a class="btn" href="{{ url_for('main.audio_lesson_file', slug=lesson.slug, audio_format=audio_format, download=1, extra=extra or none) }}">
+        Download {{ audio_format|upper }}
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="surface-card audio-lesson-chapters" aria-labelledby="audio-chapter-heading">
+    <h3 id="audio-chapter-heading">Chapters</h3>
+    <ol class="audio-chapter-list">
+      {% for chapter in track.chapters %}
+      <li>
+        <a class="audio-chapter" href="{{ play_url }}#t={{ chapter.start|round(3) }}"
+          data-start="{{ chapter.start }}" aria-controls="lesson-player">
+          <span class="audio-chapter-time">{{ clock(chapter.start) }}</span>
+          <span>{{ chapter.title }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+</div>
+{% else %}
+<section class="surface-card empty-state">
+  <h3>No audio lessons yet</h3>
+  <p>Audio lessons appear here after you render them with the portal option.</p>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if lesson %}
+<script src="{{ url_for('static', filename='js/audio_lessons.js') }}?v={{ asset_version }}" defer></script>
+{% endif %}
+{% endblock %}

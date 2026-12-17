@@ -1,0 +1,173 @@
+{
+  "title": "Korean 1 — Order at a café",
+  "language": "ko",
+  "curriculum": {
+    "sequence": 1,
+    "level": "Beginner",
+    "topic": "Food and drink",
+    "goal": "Order a drink, ask for a receipt, and thank the barista in polite Korean."
+  },
+  "phrases": {
+    "welcome": {"text": "어서 오세요. 뭐 드릴까요?", "voice": "partner"},
+    "coffee": {"text": "커피 한 잔 주세요."},
+    "tea": {"text": "차 한 잔 주세요."},
+    "water": {"text": "물 주세요."},
+    "receipt": {"text": "영수증 주세요."},
+    "thanks": {"text": "감사합니다."},
+    "here": {"text": "네, 여기 있습니다.", "voice": "partner"},
+    "anything_else": {"text": "더 필요하신 거 있으세요?", "voice": "partner"},
+    "one_cup": {"text": "한 잔."},
+    "request": {"text": "주세요."},
+    "receipt_word": {"text": "영수증."}
+  },
+  "chapters": [
+    {
+      "title": "Hear the conversation",
+      "steps": [
+        {"say": "Korean lesson one. Today you'll order a drink, ask for a receipt, and thank the barista."},
+        {"say": "The soft tone means it's your turn. Say what you remember, then listen to the model. Pause playback if you need more time."},
+        {"say": "Picture the counter in a Seoul café. Hear the whole exchange once."},
+        {"model": "welcome"},
+        {"model": "coffee"},
+        {"model": "here"},
+        {"model": "anything_else"},
+        {"model": "receipt"},
+        {"model": "here"},
+        {"model": "thanks"},
+        {"pause": 1},
+        {"say": "The barista asked what you'd like. The customer ordered a coffee, asked for a receipt, and said thank you."},
+        {"say": "Listen for the same sound at the end of both requests."},
+        {"model": "coffee"},
+        {"model": "receipt"},
+        {"pause": 1},
+        {"say": "That ending is a polite way to ask for something. You'll use it for several different things today."}
+      ]
+    },
+    {
+      "title": "Build a polite order",
+      "steps": [
+        {"say": "Listen to the ending by itself, then repeat it."},
+        {"model": "request"},
+        {"respond": ["request"], "mode": "repeat"},
+        {"say": "Put what you want before that ending. Listen, then ask for water after the tone."},
+        {"model": "water"},
+        {"respond": ["water"], "mode": "repeat"},
+        {"say": "Listen and repeat the words for one cup."},
+        {"model": "one_cup"},
+        {"respond": ["one_cup"], "mode": "repeat"},
+        {"say": "The drink comes first, then one cup, then the polite ending. Listen and repeat the coffee order."},
+        {"model": "coffee"},
+        {"respond": ["coffee"], "mode": "repeat"},
+        {"say": "Listen and repeat the way to say thank you."},
+        {"model": "thanks"},
+        {"respond": ["thanks"], "mode": "repeat"},
+        {"say": "The barista asks what you'd like. Order one cup of coffee from memory."},
+        {"model": "welcome"},
+        {"respond": ["coffee"], "mode": "dialogue"},
+        {"say": "The barista says, here you are. After you hear it, thank them."},
+        {"model": "here"},
+        {"respond": ["thanks"], "mode": "dialogue"},
+        {"say": "Now ask for water from memory."},
+        {"respond": ["water"], "mode": "recall"}
+      ]
+    },
+    {
+      "title": "Switch from coffee to tea",
+      "steps": [
+        {"say": "Swap tea for coffee and keep the rest of the order. Listen and repeat the tea order."},
+        {"model": "tea"},
+        {"respond": ["tea"], "mode": "repeat"},
+        {"say": "Listen and think which drink this is. Coffee or tea?"},
+        {"model": "coffee"},
+        {"pause": 3},
+        {"say": "That was coffee. Here's tea again. Listen for the first word."},
+        {"model": "tea"},
+        {"say": "Your friend would like water. Ask for water."},
+        {"respond": ["water"], "mode": "recall"},
+        {"say": "This time order a cup of tea when the barista asks."},
+        {"model": "welcome"},
+        {"respond": ["tea"], "mode": "dialogue"},
+        {"say": "When the barista hands it over, thank them."},
+        {"model": "here"},
+        {"respond": ["thanks"], "mode": "dialogue"}
+      ]
+    },
+    {
+      "title": "Ask for a receipt",
+      "steps": [
+        {"say": "You've paid and need a receipt. Listen to the word for receipt, then repeat it."},
+        {"model": "receipt_word"},
+        {"respond": ["receipt_word"], "mode": "repeat"},
+        {"say": "Add the polite ending directly after the word for receipt. Listen and repeat the full request."},
+        {"model": "receipt"},
+        {"respond": ["receipt"], "mode": "repeat"},
+        {"say": "The barista asks if you need anything else. Listen to the question without answering yet."},
+        {"model": "anything_else"},
+        {"pause": 1},
+        {"model": "anything_else"},
+        {"say": "Next time you hear that question, ask for a receipt."},
+        {"model": "anything_else"},
+        {"respond": ["receipt"], "mode": "dialogue"},
+        {"say": "They give you the receipt. Thank them."},
+        {"model": "here"},
+        {"respond": ["thanks"], "mode": "dialogue"},
+        {"say": "Now imagine you need water as well. Ask for water when the barista asks."},
+        {"model": "anything_else"},
+        {"respond": ["water"], "mode": "dialogue"}
+      ]
+    },
+    {
+      "title": "Respond to the barista",
+      "steps": [
+        {"say": "Your first order is a coffee and a receipt. You'll hear the barista, then have time to answer before the model response."},
+        {"model": "welcome"},
+        {"respond": ["coffee"], "mode": "dialogue"},
+        {"model": "here"},
+        {"model": "anything_else"},
+        {"respond": ["receipt"], "mode": "dialogue"},
+        {"model": "here"},
+        {"respond": ["thanks"], "mode": "dialogue"},
+        {"say": "Second order. This time you'd like tea, then water. Thank the barista at the end."},
+        {"model": "welcome"},
+        {"respond": ["tea"], "mode": "dialogue"},
+        {"model": "here"},
+        {"model": "anything_else"},
+        {"respond": ["water"], "mode": "dialogue"},
+        {"model": "here"},
+        {"respond": ["thanks"], "mode": "dialogue"},
+        {"say": "Which of these asks for a receipt? Listen and think first or second."},
+        {"model": "water"},
+        {"pause": 1},
+        {"model": "receipt"},
+        {"pause": 3},
+        {"say": "The second one. Now ask for a receipt."},
+        {"respond": ["receipt"], "mode": "recall"}
+      ]
+    },
+    {
+      "title": "Try a full order",
+      "steps": [
+        {"say": "Last round. Order tea, ask for the receipt, then say thank you. Speak after each tone. You'll hear the full exchange afterward."},
+        {"model": "welcome"},
+        {"respond": ["tea"], "mode": "dialogue", "reveal": false},
+        {"model": "here"},
+        {"model": "anything_else"},
+        {"respond": ["receipt"], "mode": "dialogue", "reveal": false},
+        {"model": "here"},
+        {"respond": ["thanks"], "mode": "dialogue", "reveal": false},
+        {"say": "Here's the conversation with the customer's lines filled in."},
+        {"model": "welcome"},
+        {"model": "tea"},
+        {"model": "here"},
+        {"model": "anything_else"},
+        {"model": "receipt"},
+        {"model": "here"},
+        {"model": "thanks"},
+        {"pause": 1},
+        {"say": "One last check before you go. Ask for a cup of coffee, then ask for water."},
+        {"respond": ["coffee", "water"], "mode": "recall"},
+        {"say": "Tomorrow, try the final order again before you replay the lesson. See which phrases you can still say."}
+      ]
+    }
+  ]
+}

@@ -72,6 +72,7 @@ Microphone access requires `localhost` or HTTPS.
 | `/<lang>/phrasebook` | Reference phrases with register/addressee controls, romanization, and audio |
 | `/<lang>/learn/review` | FSRS retrieval card and grading |
 | `/<lang>/learn/teacher` | Live voice lesson, transcript, debrief (Korean + Amharic) |
+| `/<lang>/audio-lessons` | Play full audio lessons, jump to a chapter, or download the track |
 | `/am/learn/fidel` | Amharic fidel bootcamp |
 | `/ko/learn/hangul` | Korean Hangul bootcamp |
 | `/<lang>/patterns` | Reading pattern grid with word-building practice |
@@ -101,6 +102,9 @@ FLASK_APP=run.py venv/bin/python -m flask metrics
 `flask metrics`, `flask language-audit`, `flask library-audit`,
 `flask library-dedupe`, `flask media-audit`, `flask construct-audit`,
 `flask content-reports`, and `flask send-reminders` are also available.
+
+Use `flask generate-lesson-audio` to render a hands-free lesson as an MP3 or
+WAV. See the [lesson format and café example](docs/audio-lessons.md).
 
 ## Documentation
 

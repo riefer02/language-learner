@@ -1,4 +1,4 @@
-# Project Status — 15 December 2026
+# Project Status — 17 December 2026
 
 **Verdict:** a working local-first, single-user alpha for **Korean** and
 **Amharic**: FSRS review, dictionary and phrasebook, script bootcamps, pattern
@@ -40,10 +40,21 @@ Decisions: [`architecture/00-decision-2026-11-23.md`](architecture/00-decision-2
   and its quality is unverified.
 - **Korean-only:** 4 scripted mission scenes (can-do artifacts) and Sound Gym
   (11 perception + 8 production prompts, transcript-based speech checks).
+- **Hands-free audio:** Audio lessons under Learn plays locally published
+  Korean and Amharic tracks with chapter seeking and MP3/WAV downloads.
+  The curriculum lists lesson goals and order, remembers playback position,
+  and shows self-marked completion on Progress in the same browser.
+  `flask generate-lesson-audio --portal` registers exports with configurable
+  speaking time. The renderer supports named casts and fixed per-speaker
+  mastering gain. The four-lesson Amharic sequence covers greetings addressed
+  to men and women, exchanging names, and ordering a drink. All four lessons
+  have standard and +3-second exports. A full listening pass of the first
+  lesson found the move from easy repetition to harder dialogue well paced.
+  See [the format and listening notes](audio-lessons.md#first-listening-pass).
 - **Platform:** command palette, onboarding, progress view, reminders/PWA,
   local single user, seeding/audio/audit/dedupe/content-report CLI commands,
   append-only `Event` metrics, security headers/CSRF/rate limits.
-- **Verification:** 494 tests pass, ruff clean, Node contract tests pass; CI
+- **Verification:** 511 tests pass, ruff clean, Node contract tests pass; CI
   migrates an empty DB and asserts schema, pytest runs offline with fakes.
 
 ## What still does not exist
@@ -57,8 +68,8 @@ Decisions: [`architecture/00-decision-2026-11-23.md`](architecture/00-decision-2
   fidel/hangul items, verb tables, and construct lessons are not native-checked.
 - Adaptive placement/mastery modeling, branching scenes, additional scenes,
   offline review queue, and saving a phrasebook row directly to review.
-- Grammar reference beyond verb tables and construct lessons; extended audio
-  review of generated clips.
+- Grammar reference beyond verb tables and construct lessons. The audio
+  curriculum is at starter depth with four Amharic lessons and one Korean lesson.
 - Per-user TTS/speech budget controls beyond daily/session caps.
 - Cron/HTTPS deployment for reminder delivery.
 
@@ -90,8 +101,17 @@ columns); get native-speaker checks on construct lessons and core items; add
 delayed transfer evidence over real use; then accounts + Postgres and a small
 alpha cohort.
 
+The next audio review is a listening pass on Amharic lessons two through four.
+Record the pace used and any turn where the model comes in too early, then try
+the final chapter from memory at the next session. Native-speaker review of the
+exact Amharic recordings is pending.
+
 ## Recent milestones
 
+- **17 Dec 2026:** Published the hands-free Amharic sequence with named
+  chapters, two response paces, and local curriculum progress. Checked WAV
+  timing at all 48 speaking cues across the four lessons and verified the
+  portal's playback and downloads. Completed the first listener pass.
 - **15 Dec 2026:** Application-dashboard shell: sticky topbar with global
   Look up + `⌘K`, persistent left sidebar with flat Learn/Practice/Words/
   Settings sections (off-canvas drawer below 960px), 12-column Today board,

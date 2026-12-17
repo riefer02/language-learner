@@ -1,0 +1,113 @@
+{
+  "title": "Amharic 4 — Order a drink",
+  "language": "am",
+  "synthesis": "gemini",
+  "cast": {
+    "guide": "Aoede",
+    "lead": "Puck",
+    "friend": "am-et-tutor-1"
+  },
+  "cast_style": {
+    "guide": "Warm conversational US English. Close mic, dry, straightforward and unhurried. No announcer emphasis.",
+    "lead": "Casual greeting between friends. Everyday clear conversational Amharic with natural phrasing, dry close mic.",
+    "friend": "Casual greeting between friends. Everyday clear conversational Amharic with natural phrasing, dry close mic."
+  },
+  "curriculum": {
+    "sequence": 4,
+    "level": "Beginner",
+    "topic": "Café",
+    "goal": "Order water, coffee, or tea using one polite request pattern, then thank the server."
+  },
+  "phrases": {
+    "hello": {"text": "ሰላም።"},
+    "hello_server": {"text": "ሰላም።", "voice": "friend"},
+    "okay": {"text": "እሺ።", "voice": "friend"},
+    "thanks": {"text": "አመሰግናለሁ"},
+    "water": {"text": "ውሃ።"},
+    "coffee": {"text": "ቡና።"},
+    "tea": {"text": "ሻይ።"},
+    "water_please": {"text": "ውሃ እፈልጋለሁ፣ እባክዎን።"},
+    "coffee_please": {"text": "ቡና እፈልጋለሁ፣ እባክዎን።"},
+    "tea_please": {"text": "ሻይ እፈልጋለሁ፣ እባክዎን።"}
+  },
+  "chapters": [
+    {
+      "title": "Hear a customer order water",
+      "steps": [
+        {"say": "Amharic lesson four. You'll order a drink and thank the server. Speak when you hear the soft tone."},
+        {"say": "First, remember how to say thank you. Someone holds the door for you. Thank them."},
+        {"respond": ["thanks"], "mode": "recall"},
+        {"say": "Now you're in a café. Listen for what the customer orders."},
+        {"model": "hello_server"},
+        {"model": "hello"},
+        {"model": "water_please"},
+        {"model": "okay"},
+        {"pause": 1},
+        {"model": "thanks"},
+        {"say": "He ordered water. The server said okay, and he thanked her when it arrived."}
+      ]
+    },
+    {
+      "title": "Build one polite request",
+      "steps": [
+        {"say": "First, listen to the word for water. Repeat it after the tone."},
+        {"model": "water"},
+        {"respond": ["water"], "mode": "repeat"},
+        {"say": "Put the drink first. Then say I want, followed by please. Listen to the request for water, then try it."},
+        {"model": "water_please"},
+        {"respond": ["water_please"], "mode": "repeat"},
+        {"say": "That last word is a respectful please. You can use it with a server. Ask for water again."},
+        {"respond": ["water_please"], "mode": "recall"}
+      ]
+    },
+    {
+      "title": "Swap in coffee or tea",
+      "steps": [
+        {"say": "Here is the word for coffee. Just repeat the drink first."},
+        {"model": "coffee"},
+        {"respond": ["coffee"], "mode": "repeat"},
+        {"say": "Now order coffee. Use the same ending as you did for water."},
+        {"respond": ["coffee_please"], "mode": "recall"},
+        {"say": "Here is the word for tea."},
+        {"model": "tea"},
+        {"respond": ["tea"], "mode": "repeat"},
+        {"say": "Now put tea at the start of the request. See if you can build it before the model."},
+        {"respond": ["tea_please"], "mode": "recall"}
+      ]
+    },
+    {
+      "title": "Order and thank the server",
+      "steps": [
+        {"say": "Your turn at the counter. Greet the server and ask for coffee."},
+        {"model": "hello_server"},
+        {"respond": ["hello", "coffee_please"], "mode": "dialogue"},
+        {"model": "okay"},
+        {"say": "She hands you the cup. Thank her."},
+        {"respond": ["thanks"], "mode": "dialogue"},
+        {"say": "One listening check. Is this customer ordering water or tea?"},
+        {"model": "tea_please"},
+        {"pause": 3},
+        {"say": "Tea. The first word tells you which drink."}
+      ]
+    },
+    {
+      "title": "Order tea from memory",
+      "steps": [
+        {"say": "One last order. The server greets you. Say hello and ask for tea. You'll hear the full exchange after your turn."},
+        {"model": "hello_server"},
+        {"respond": ["hello", "tea_please"], "mode": "dialogue", "reveal": false},
+        {"model": "okay"},
+        {"say": "Your tea arrives. Thank the server."},
+        {"respond": ["thanks"], "mode": "dialogue", "reveal": false},
+        {"say": "Now listen to the whole order."},
+        {"model": "hello_server"},
+        {"model": "hello"},
+        {"model": "tea_please"},
+        {"model": "okay"},
+        {"pause": 1},
+        {"model": "thanks"},
+        {"say": "Tomorrow, come back to this exchange and order a different drink. Check whether you can keep the same ending."}
+      ]
+    }
+  ]
+}

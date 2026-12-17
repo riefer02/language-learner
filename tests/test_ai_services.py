@@ -533,8 +533,9 @@ def test_generate_audio_rejects_blank_text(app):
 class FakeTranscribedAudioClient:
     """Audio client that also returns the transcript the guard checks."""
 
-    def __init__(self, transcripts):
+    def __init__(self, transcripts, finish_reasons=()):
         self.transcripts = list(transcripts)
+        self.finish_reasons = list(finish_reasons)
         self.calls = []
         self.chat = SimpleNamespace(
             completions=SimpleNamespace(create=self._create)
@@ -547,9 +548,10 @@ class FakeTranscribedAudioClient:
             data=base64.b64encode(b"ID3-fake-audio").decode("ascii"),
             transcript=transcript,
         )
-        return SimpleNamespace(
-            choices=[SimpleNamespace(message=SimpleNamespace(audio=audio))]
-        )
+        choice = SimpleNamespace(message=SimpleNamespace(audio=audio))
+        if self.finish_reasons:
+            choice.finish_reason = self.finish_reasons.pop(0)
+        return SimpleNamespace(choices=[choice])
 
 
 def test_generate_audio_retries_a_doubled_read(app, tmp_path):
@@ -585,6 +587,26 @@ def test_generate_audio_accepts_a_text_that_is_naturally_repeated(app, tmp_path)
         audio_service.generate_audio("no no", str(path))
 
     assert len(fake.calls) == 1
+
+
+@pytest.mark.parametrize(
+    ("transcript", "finish_reason"),
+    [(None, "stop"), ("I'm fine.", "stop"), ("I'm fine, thanks.", "length")],
+)
+def test_lesson_audio_retries_missing_or_incomplete_read(
+    app, tmp_path, transcript, finish_reason,
+):
+    fake = FakeTranscribedAudioClient(
+        [transcript, "I'm fine, thanks."], [finish_reason, "stop"],
+    )
+    app.extensions["openai_client"] = fake
+    path = tmp_path / "line.mp3"
+
+    with app.app_context():
+        audio_service.generate_audio("I'm fine, thanks.", path, require_exact=True)
+
+    assert len(fake.calls) == 2
+    assert path.read_bytes() == b"ID3-fake-audio"
 
 
 def test_translate_amharic_female_prompt(app):

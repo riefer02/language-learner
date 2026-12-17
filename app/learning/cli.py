@@ -4,20 +4,97 @@ import json
 import os
 import uuid
 from datetime import UTC, datetime
+from pathlib import Path
+from subprocess import TimeoutExpired
 
 import click
 from flask import current_app
+from openai import OpenAIError
 
 from app import db
+from app.languages.audio_lessons import MAX_EXTRA_RESPONSE_SECONDS
 from app.learning.analytics import metrics_summary
+from app.learning.audio_catalog import publish_track, valid_slug
 from app.learning.seed_data import seed_content
 from app.models import ContentReport, Item
 from app.models_language import Language
-from app.services.audio import generate_audio
+from app.services.audio import DEFAULT_TTS_MODEL, generate_audio
+from app.services.lesson_audio import load_lesson, render_lesson, speech_clips
+from app.services.lesson_gemini import DEFAULT_GEMINI_LESSON_MODEL
 from app.utils.media import AudioBatch, remove_files, safe_audio_filename
 
 
 def register_learning_cli(app):
+    @app.cli.command("generate-lesson-audio")
+    @click.argument("script", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+    @click.argument("output", type=click.Path(dir_okay=False, path_type=Path))
+    @click.option("--offline", is_flag=True, help="Require recordings or cached clips.")
+    @click.option("--dry-run", is_flag=True, help="Validate the script and report its size.")
+    @click.option("--timings", is_flag=True, help="Print measured response windows.")
+    @click.option("--portal", metavar="SLUG", help="Add this export to Audio lessons in Kiku.")
+    @click.option("--extra-response-seconds", type=int, help="Add seconds after every speaking cue.")
+    def generate_lesson_audio_command(
+        script, output, offline, dry_run, timings, portal, extra_response_seconds,
+    ):
+        """Render a lesson SCRIPT (JSON) to a single OUTPUT (.wav or .mp3)."""
+        if output.suffix.lower() not in {".wav", ".mp3"}:
+            raise click.BadParameter("use a .wav or .mp3 extension", param_hint="OUTPUT")
+        if portal is not None and not valid_slug(portal):
+            raise click.BadParameter("use a name such as cafe-order", param_hint="--portal")
+        if extra_response_seconds is not None and not (
+            0 <= extra_response_seconds <= MAX_EXTRA_RESPONSE_SECONDS
+        ):
+            raise click.BadParameter(
+                f"use 0–{MAX_EXTRA_RESPONSE_SECONDS} seconds", param_hint="--extra-response-seconds",
+            )
+        config = current_app.config
+        try:
+            lesson, chapters = load_lesson(
+                script,
+                guide_voice=config["TTS_VOICE_2"],
+                lead_voice=config["TTS_VOICE_1"],
+                partner_voice=config["TTS_VOICE_2"],
+            )
+            if lesson.synthesis == "gemini":
+                model = config.get("GEMINI_LESSON_TTS_MODEL") or DEFAULT_GEMINI_LESSON_MODEL
+            else:
+                model = config.get("TTS_MODEL") or DEFAULT_TTS_MODEL
+            extra = (
+                lesson.extra_response_seconds
+                if extra_response_seconds is None else extra_response_seconds
+            )
+            if dry_run:
+                cache = output.parent / ".lesson-clips"
+                sources = {step.source(cache, model) for step in speech_clips(chapters)}
+                missing = sum(not source.is_file() for source in sources)
+                click.echo(f"{lesson.title} · {len(chapters)} chapters · {len(sources)} unique clips")
+                click.echo(f"Speech synthesis needed for {missing} of those clips.")
+                click.echo(f"Extra time after each speaking cue · {extra}s")
+                return
+
+            timeline, duration, responses = render_lesson(
+                lesson.title, chapters, output, model=model, offline=offline,
+                extra_response_seconds=extra,
+            )
+            if portal:
+                publish_track(
+                    config["LESSON_AUDIO_DIR"], lesson.language, portal, output,
+                    lesson.title, duration, timeline, extra=extra, curriculum=lesson.curriculum,
+                )
+        except (ValueError, OSError, RuntimeError, OpenAIError, TimeoutExpired) as error:
+            raise click.ClickException(str(error)) from error
+
+        click.echo(f"Wrote {output} ({duration:.1f} seconds)")
+        if portal:
+            pace_query = f"&extra={extra}" if extra else ""
+            click.echo(f"Audio lessons · /{lesson.language}/audio-lessons?lesson={portal}{pace_query}")
+        for start, chapter in timeline:
+            minutes, seconds = divmod(int(start), 60)
+            click.echo(f"{minutes:02d}:{seconds:02d} {chapter}")
+        if timings:
+            for start, end, mode in responses:
+                click.echo(f"{start:6.2f}–{end:6.2f}s · {end - start:.2f}s · {mode}")
+
     @app.cli.command("seed-content")
     def seed_content_command():
         """Insert the starter Korean content and create review cards."""

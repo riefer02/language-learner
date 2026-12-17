@@ -34,6 +34,9 @@ class Config:
     SQLALCHEMY_ENGINE_OPTIONS: ClassVar[dict] = {"pool_pre_ping": True}
 
     AUDIO_DIR = os.path.join(basedir, "app/static/audio")
+    LESSON_AUDIO_DIR = os.environ.get(
+        "LESSON_AUDIO_DIR", os.path.join(basedir, "instance", "lesson_audio")
+    )
     MEDIA_TMP_DIR = os.path.join(basedir, "instance", "media_tmp")
     # Speech uploads allow up to 5 MB; leave headroom for multipart framing.
     MAX_CONTENT_LENGTH = 6 * 1024 * 1024
@@ -96,6 +99,7 @@ class Config:
     # Second provider (TEACHER_PROVIDER=gemini_live). Server side is complete;
     # the browser transport is still WebRTC-only.
     GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
+    GEMINI_LESSON_TTS_MODEL = os.environ.get("GEMINI_LESSON_TTS_MODEL")
     GEMINI_TEACHER_MODEL = os.environ.get(
         "GEMINI_TEACHER_MODEL", "models/gemini-3.8-live"
     )

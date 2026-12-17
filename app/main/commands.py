@@ -7,6 +7,7 @@ does local fuzzy matching, so typing never waits on a network request.
 
 from flask import abort, current_app, jsonify, url_for
 
+from app.learning.audio_catalog import LANGUAGES as AUDIO_LESSON_LANGUAGES
 from app.learning.constructs import constructs_for
 from app.learning.patterns import patterns_for
 from app.learning.phrasebook import build_phrasebook, default_register
@@ -93,6 +94,18 @@ def _page_commands(language):
                 "description": "Minimal-pair listening and production drills",
                 "keywords": "listening pronunciation pairs",
                 "url": url_for("learn.sound_gym", lang_code=code),
+            }
+        )
+    if code in AUDIO_LESSON_LANGUAGES:
+        commands.append(
+            {
+                "id": "nav:audio-lessons",
+                "type": "navigate",
+                "group": "Navigate",
+                "label": "Audio lessons",
+                "description": "Play or download full speaking lessons",
+                "keywords": "audio playback headphones mp3 wav listening speaking",
+                "url": url_for("main.audio_lessons", lang_code=code),
             }
         )
     if patterns_for(code) is not None:

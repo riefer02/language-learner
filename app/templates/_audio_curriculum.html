@@ -1,0 +1,30 @@
+{% macro audio_curriculum(lessons, language, selected=none, selected_pace=none) %}
+<section class="surface-card audio-curriculum" data-audio-curriculum="{{ language }}"
+  aria-labelledby="audio-curriculum-title">
+  <header class="audio-curriculum-header">
+    <div>
+      <h3 id="audio-curriculum-title">Audio curriculum</h3>
+      <p class="learn-meta" data-completion-count>{{ lessons|length }} lessons</p>
+    </div>
+    <progress max="{{ lessons|length }}" value="0" aria-label="Audio lessons marked complete" hidden></progress>
+  </header>
+  <ol class="audio-curriculum-list">
+    {% for entry in lessons %}
+    {% set details = entry.track.curriculum %}
+    <li data-progress-slug="{{ entry.slug }}">
+      <a class="audio-curriculum-link"
+        href="{{ url_for('main.audio_lessons', lesson=entry.slug, extra=selected_pace if entry.slug == selected else none) }}"
+        {% if entry.slug == selected %}aria-current="page"{% endif %}>
+        <span>
+          {% if details %}
+          <span class="learn-meta">Lesson {{ details.sequence }} · {{ details.level }} · {{ details.topic }}</span>
+          {% endif %}
+          <strong>{{ entry.track.title }}</strong>
+        </span>
+        <span class="audio-lesson-state" data-lesson-state hidden></span>
+      </a>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endmacro %}

@@ -9,6 +9,7 @@ base64 audio in ``choices[0].message.audio.data``.
 import base64
 import os
 from difflib import SequenceMatcher
+from unicodedata import normalize
 
 from flask import current_app
 
@@ -55,7 +56,7 @@ def _audio_result(response):
 
 
 def _normalize(value):
-    return "".join(char.lower() for char in value if char.isalnum())
+    return "".join(char.lower() for char in normalize("NFC", value) if char.isalnum())
 
 
 def _looks_doubled(source, heard):
@@ -78,9 +79,11 @@ def _looks_doubled(source, heard):
     ).ratio() >= 0.75
 
 
-def _read_literally(payload, transcript, original):
+def _read_literally(transcript, original, *, require_exact=False):
     """Reject conversational answers and doubled reads masquerading as TTS."""
     if not transcript:
+        if require_exact:
+            raise ValueError("The audio model did not return a transcript")
         return
     source = _normalize(original)
     heard = _normalize(transcript)
@@ -90,6 +93,8 @@ def _read_literally(payload, transcript, original):
         raise ValueError(
             "The audio model read the text more than once (doubled audio)"
         )
+    if require_exact and source != heard:
+        raise ValueError("The audio transcript differs from the lesson script")
     similarity = SequenceMatcher(None, source, heard).ratio()
     if similarity < 0.5:
         raise ValueError(
@@ -98,7 +103,7 @@ def _read_literally(payload, transcript, original):
         )
 
 
-def generate_audio(text, filepath, voice=None, language_code="ko"):
+def generate_audio(text, filepath, voice=None, language_code="ko", *, require_exact=False):
     """Read ``text`` aloud and write an MP3 to ``filepath``.
 
     Returns the file's basename. On any failure the destination file is
@@ -140,11 +145,13 @@ def generate_audio(text, filepath, voice=None, language_code="ko"):
                     },
                     {"role": "user", "content": f"<read>{text}</read>"},
                 ],
-                max_completion_tokens=200,
+                max_completion_tokens=500 if require_exact else 200,
             )
             payload, transcript = _audio_result(response)
             try:
-                _read_literally(payload, transcript, text)
+                if require_exact and getattr(response.choices[0], "finish_reason", None) == "length":
+                    raise ValueError("The audio model stopped before finishing the line")
+                _read_literally(transcript, text, require_exact=require_exact)
             except ValueError as error:
                 last_error = error
                 current_app.logger.warning(

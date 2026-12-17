@@ -71,7 +71,7 @@ drawer opened by **Menu** (`#nav-toggle`).
 
 | Group | Contents |
 |---|---|
-| **Learn** | Today, Review, Progress, Hangul/Fidel, Listening (Amharic), Pattern grid, Constructs (when the language has a pack) |
+| **Learn** | Today, Review, Progress, Hangul/Fidel, Listening (Amharic), Audio lessons, Pattern grid, Constructs (when the language has a pack) |
 | **Practice** | Teacher (Korean, Amharic), Scenes and Sound Gym (Korean only) |
 | **Words** | Look up, Phrasebook, Verb tables, My terms (Find words / Saved words / Looked up) |
 | **Settings** | Language, goal, timezone, reminders (one page) |
@@ -118,6 +118,7 @@ Live reference: **`/design`** (not linked from the learner nav).
 | `.term-list` / `.term-card` | Saved terms |
 | `.tab-bar` / `.tab` / `.tab-count` | In-page view tabs (links with `aria-current="page"`, counts as pills) |
 | `.listen-question` / `.listen-option` | Audio multiple choice: a clip plus four meaning options, checked in one submit |
+| `.audio-chapter-list` / `.audio-chapter` | Timestamped links to sections of a full audio lesson. The playing chapter is marked with `aria-current`. |
 | `.review-listen-toggle` | Per-card “Listen first”: hides the written prompt until the answer is revealed |
 | `.teacher-suggest-toggle` / `.teacher-suggestion` | Teacher scaffold: the learner's suggested line, switched off in one click |
 | `.phrase-list` / `.phrase-entry` | Looks-up phrases: one row each with pronunciation, transliteration, addressee, a play button that works collapsed, and a caret that opens the detail |

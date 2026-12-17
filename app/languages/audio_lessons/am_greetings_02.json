@@ -1,0 +1,106 @@
+{
+  "title": "Amharic 2 — Greet both friends",
+  "language": "am",
+  "synthesis": "gemini",
+  "cast": {
+    "guide": "Aoede",
+    "lead": "Puck",
+    "partner": "am-et-assistant-1",
+    "friend": "am-et-tutor-1"
+  },
+  "cast_style": {
+    "guide": "Warm conversational US English. Close mic, dry, straightforward and unhurried. No announcer emphasis.",
+    "lead": "Casual greeting between friends. Everyday clear conversational Amharic with natural phrasing, dry close mic.",
+    "partner": "Casual greeting between friends. Everyday clear conversational Amharic with natural phrasing, dry close mic.",
+    "friend": "Casual greeting between friends. Everyday clear conversational Amharic with natural phrasing, dry close mic."
+  },
+  "curriculum": {
+    "sequence": 2,
+    "level": "Beginner",
+    "topic": "Greetings",
+    "goal": "Ask a woman or a man you know how they're doing, and use the same reply for either friend."
+  },
+  "phrases": {
+    "greet_woman": {"text": "ሰላም። እንዴት ነሽ?"},
+    "ask_woman": {"text": "እንዴት ነሽ?"},
+    "ask_man": {"text": "እንዴት ነህ?"},
+    "ask_man_partner": {"text": "እንዴት ነህ?", "voice": "partner"},
+    "ask_man_friend": {"text": "እንዴት ነህ?", "voice": "friend"},
+    "greet_man": {"text": "ሰላም። እንዴት ነህ?", "voice": "partner"},
+    "fine_friend": {"text": "ደህና ነኝ፣ አመሰግናለሁ።", "voice": "friend"},
+    "fine": {"text": "ደህና ነኝ፣ አመሰግናለሁ።"}
+  },
+  "chapters": [
+    {
+      "title": "Warm up with the greeting you know",
+      "steps": [
+        {"say": "Amharic lesson two. You'll check in with two friends. When you hear the soft tone, it's your turn to speak."},
+        {"say": "First, from memory. You run into a male friend. Say hello and ask how he's doing."},
+        {"respond": ["greet_man"], "mode": "dialogue"},
+        {"say": "Now listen as a man runs into a woman he knows. Hear how his question ends."},
+        {"model": "greet_woman"},
+        {"model": "fine_friend"},
+        {"model": "ask_man_friend"},
+        {"model": "fine"}
+      ]
+    },
+    {
+      "title": "Listen for the two endings",
+      "steps": [
+        {"say": "Both questions mean how are you. The ending depends on who you're speaking to. Listen to the question for a woman you know."},
+        {"model": "ask_woman"},
+        {"respond": ["ask_woman"], "mode": "repeat"},
+        {"say": "Now listen to the question for a man you know."},
+        {"model": "ask_man"},
+        {"respond": ["ask_man"], "mode": "repeat"},
+        {"say": "Listen for the sh sound at the end of this question. Picture a friend you'd say it to, then repeat it."},
+        {"model": "ask_woman"},
+        {"respond": ["ask_woman"], "mode": "repeat"}
+      ]
+    },
+    {
+      "title": "Choose the question for each friend",
+      "steps": [
+        {"say": "A woman you know sits down next to you. Ask how she's doing."},
+        {"respond": ["ask_woman"], "mode": "recall"},
+        {"say": "Later, a male friend joins you. Ask how he's doing."},
+        {"respond": ["ask_man"], "mode": "recall"},
+        {"say": "Listen to this question. Is the speaker talking to a man or a woman?"},
+        {"model": "ask_woman"},
+        {"pause": 3},
+        {"say": "He's talking to a woman. The ending works that way whoever asks the question. Listen to the exchange again."},
+        {"model": "greet_woman"},
+        {"model": "fine_friend"}
+      ]
+    },
+    {
+      "title": "Ask and answer in context",
+      "steps": [
+        {"say": "Your friend Mariam walks up. Say hello and ask how she's doing."},
+        {"respond": ["greet_woman"], "mode": "dialogue"},
+        {"model": "fine_friend"},
+        {"say": "Now take the man's part. Your friend asks how you are. Tell her you're fine and thank her."},
+        {"model": "ask_man_friend"},
+        {"respond": ["fine"], "mode": "dialogue"},
+        {"say": "The reply works in both conversations. This time a male friend asks how you are. Give him the same reply."},
+        {"model": "ask_man_partner"},
+        {"respond": ["fine"], "mode": "dialogue"}
+      ]
+    },
+    {
+      "title": "Greet both friends from memory",
+      "steps": [
+        {"say": "One last round. Ask each friend from memory. You'll hear the model questions after both turns."},
+        {"say": "First you spot Mariam. Say hello and ask how she's doing."},
+        {"respond": ["greet_woman"], "mode": "dialogue", "reveal": false},
+        {"say": "Now you spot your male friend. Greet him and ask how he's doing."},
+        {"respond": ["greet_man"], "mode": "dialogue", "reveal": false},
+        {"say": "Here are both questions. First, to the woman."},
+        {"model": "greet_woman"},
+        {"say": "Then, to the man."},
+        {"model": "greet_man"},
+        {"say": "Next time a friend comes to mind, try that greeting out loud. Tomorrow, start with this last chapter."}
+      ]
+    }
+  ]
+}

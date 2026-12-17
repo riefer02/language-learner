@@ -6,6 +6,7 @@
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Current module map, data model, request flows, and structural debt |
 | [`DESIGN.md`](DESIGN.md) | Framework decision, tokens, components, IA rules, accessibility contract |
 | [`PROJECT_STATUS.md`](PROJECT_STATUS.md) | Where the project is right now, what works, what does not, top risks |
+| [`audio-lessons.md`](audio-lessons.md) | Hands-free curriculum, listening notes, pacing, voice checks, and local export steps |
 | [`design-audit-2026-11-25.md`](design-audit-2026-11-25.md) | Dated snapshot: page framing, tokens, components, accessibility |
 | [`navigation-audit-2026-11-25.md`](navigation-audit-2026-11-25.md) | Dated snapshot: nav groups, global lookup, course steppers |
 | [`styling-system-decision-2026-11-25.md`](styling-system-decision-2026-11-25.md) | Library vs internal component layer; Phase 1a/1b status |

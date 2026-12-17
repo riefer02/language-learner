@@ -2,6 +2,7 @@
 
 import random
 from datetime import UTC, datetime
+from pathlib import Path
 
 from flask import (
     Blueprint,
@@ -25,6 +26,8 @@ from app.learning.analytics import (
     retention_signal,
     weekly_recap,
 )
+from app.learning.audio_catalog import LANGUAGES as AUDIO_LESSON_LANGUAGES
+from app.learning.audio_catalog import list_audio_lessons
 from app.learning.dictionary import list_terms
 from app.learning.evidence import (
     due_checkins,
@@ -688,6 +691,10 @@ def progress():
     language = current_language(user)
     summary = stats(user.id, language_id=language.id if language else None)
     summary["next_due_human"] = _format_next_due(summary["next_due"])
+    audio_curriculum = []
+    if language and language.code in AUDIO_LESSON_LANGUAGES:
+        directory = Path(current_app.config["LESSON_AUDIO_DIR"]) / language.code
+        audio_curriculum = list_audio_lessons(directory)
     return render_template(
         "learn_progress.html",
         summary=summary,
@@ -709,6 +716,7 @@ def progress():
         checkins=(
             evidence_summary(user.id, language.id) if language else None
         ),
+        audio_curriculum=audio_curriculum,
         language=language,
     )
 

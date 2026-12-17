@@ -159,6 +159,7 @@ def app(tmp_path_factory):
         "SQLALCHEMY_TRACK_MODIFICATIONS": False,
         "WTF_CSRF_ENABLED": False,
         "AUDIO_DIR": str(audio_dir),
+        "LESSON_AUDIO_DIR": str(tmpdir / "lesson_audio"),
         "SECRET_KEY": "test",
     }
 

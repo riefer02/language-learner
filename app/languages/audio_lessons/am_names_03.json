@@ -1,0 +1,101 @@
+{
+  "title": "Amharic 3 — Exchange names",
+  "language": "am",
+  "synthesis": "gemini",
+  "cast": {
+    "guide": "Aoede",
+    "lead": "Puck",
+    "friend": "am-et-tutor-1"
+  },
+  "cast_style": {
+    "guide": "Warm conversational US English. Close mic, dry, straightforward and unhurried. No announcer emphasis.",
+    "lead": "Casual greeting between friends. Everyday clear conversational Amharic with natural phrasing, dry close mic.",
+    "friend": "Casual greeting between friends. Everyday clear conversational Amharic with natural phrasing, dry close mic."
+  },
+  "curriculum": {
+    "sequence": 3,
+    "level": "Beginner",
+    "topic": "Introductions",
+    "goal": "Give your name and ask a man or a woman in a casual setting for theirs."
+  },
+  "phrases": {
+    "hello": {"text": "ሰላም።"},
+    "hello_friend": {"text": "ሰላም።", "voice": "friend"},
+    "ask_friend": {"text": "እንዴት ነሽ?"},
+    "name_mikael": {"text": "ስሜ ሚካኤል ነው።"},
+    "name_mariam": {"text": "ስሜ ማሪያም ነው።", "voice": "friend"},
+    "ask_name_man": {"text": "ስምህ ማን ነው?", "voice": "friend"},
+    "ask_name_woman": {"text": "ስምሽ ማን ነው?"}
+  },
+  "chapters": [
+    {
+      "title": "Hear two classmates introduce themselves",
+      "steps": [
+        {"say": "Amharic lesson three. You'll introduce yourself and ask a classmate their name. Speak after the soft tone."},
+        {"say": "Quick warm-up. You see a woman friend from class. Ask how she's doing."},
+        {"respond": ["ask_friend"], "mode": "recall"},
+        {"say": "Now listen to two classmates meeting. See if you can catch their names."},
+        {"model": "hello"},
+        {"model": "hello_friend"},
+        {"model": "name_mikael"},
+        {"model": "ask_name_woman"},
+        {"model": "name_mariam"},
+        {"say": "You heard Mikael and Mariam. Mikael gave his own name first, then asked for hers."}
+      ]
+    },
+    {
+      "title": "Say your own name",
+      "steps": [
+        {"say": "Listen to Mikael say his name. Copy the whole sentence first."},
+        {"model": "name_mikael"},
+        {"respond": ["name_mikael"], "mode": "repeat"},
+        {"say": "The first word means my name. The last word means is. Put your own name between them. Try it now."},
+        {"respond": ["name_mikael"], "mode": "recall"},
+        {"say": "That model used Mikael's name. Listen to Mariam use the same frame with hers."},
+        {"model": "name_mariam"},
+        {"respond": ["name_mariam"], "mode": "repeat"},
+        {"say": "A new classmate sits down next to you. Say your own name in Amharic."},
+        {"respond": ["name_mikael"], "mode": "recall", "reveal": false}
+      ]
+    },
+    {
+      "title": "Ask a classmate their name",
+      "steps": [
+        {"say": "Listen to Mikael ask Mariam her name. Then repeat the question."},
+        {"model": "ask_name_woman"},
+        {"respond": ["ask_name_woman"], "mode": "repeat"},
+        {"say": "Now hear Mariam ask Mikael his name. Listen to the end of the first word this time."},
+        {"model": "ask_name_man"},
+        {"respond": ["ask_name_man"], "mode": "repeat"},
+        {"say": "The first word means your name. The sh sound at the end of that word is for a woman. Ask Mariam again."},
+        {"respond": ["ask_name_woman"], "mode": "recall"}
+      ]
+    },
+    {
+      "title": "Take both parts of the exchange",
+      "steps": [
+        {"say": "Take Mariam's part. A male classmate says hello. Greet him back, then ask his name."},
+        {"model": "hello"},
+        {"respond": ["hello_friend", "ask_name_man"], "mode": "dialogue"},
+        {"model": "name_mikael"},
+        {"say": "Switch roles. Mariam is asking Mikael his name. Take his turn and answer with your own name."},
+        {"model": "ask_name_man"},
+        {"respond": ["name_mikael"], "mode": "dialogue"}
+      ]
+    },
+    {
+      "title": "Introduce yourself from memory",
+      "steps": [
+        {"say": "One last take. You meet a woman from your class. She says hello. In one turn, say hello, give your own name, and ask hers."},
+        {"model": "hello_friend"},
+        {"respond": ["hello", "name_mikael", "ask_name_woman"], "mode": "dialogue", "reveal": false, "extra_seconds": 1},
+        {"model": "name_mariam"},
+        {"say": "Here's how Mikael does it, with his own name in the middle."},
+        {"model": "hello"},
+        {"model": "name_mikael"},
+        {"model": "ask_name_woman"},
+        {"say": "Tomorrow, try the last exchange again. Use your own name before listening to Mikael's version."}
+      ]
+    }
+  ]
+}

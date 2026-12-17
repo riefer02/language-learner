@@ -1,0 +1,114 @@
+{
+  "title": "Amharic 1 — Greet a friend",
+  "language": "am",
+  "synthesis": "gemini",
+  "cast": {
+    "guide": "Aoede",
+    "lead": "Puck",
+    "partner": "am-et-assistant-1"
+  },
+  "cast_style": {
+    "guide": "Warm conversational US English. Close mic, dry, straightforward and unhurried. No announcer emphasis.",
+    "lead": "Casual greeting between friends. Everyday clear conversational Amharic with natural phrasing, dry close mic.",
+    "partner": "Casual greeting between friends. Everyday clear conversational Amharic with natural phrasing, dry close mic."
+  },
+  "curriculum": {
+    "sequence": 1,
+    "level": "Beginner",
+    "topic": "Greetings",
+    "goal": "Say hello to a male friend, ask how he is, and reply that you’re fine."
+  },
+  "phrases": {
+    "hello": {"text": "ሰላም።"},
+    "hello_partner": {"text": "ሰላም።", "voice": "partner"},
+    "how_are_you": {"text": "እንዴት ነህ?"},
+    "how_are_you_partner": {"text": "እንዴት ነህ?", "voice": "partner"},
+    "fine": {"text": "ደህና ነኝ"},
+    "thanks": {"text": "አመሰግናለሁ"},
+    "greet_and_ask": {"text": "ሰላም። እንዴት ነህ?", "voice": "partner"},
+    "fine_thanks": {"text": "ደህና ነኝ፣ አመሰግናለሁ።"},
+    "fine_thanks_partner": {"text": "ደህና ነኝ፣ አመሰግናለሁ።", "voice": "partner"}
+  },
+  "chapters": [
+    {
+      "title": "Hear two friends greet each other",
+      "steps": [
+        {"say": "Amharic lesson one. Today you'll say hello, ask a male friend how he's doing, and reply, I'm fine, thank you."},
+        {"say": "When you hear the soft tone, speak out loud. Say the part you remember, and pause playback if you need more time."},
+        {"say": "First, just listen to a short greeting between two men who know each other."},
+        {"model": "greet_and_ask"},
+        {"model": "hello"},
+        {"model": "fine_thanks"},
+        {"pause": 1},
+        {"say": "They both said hello. One asked, how are you? The other answered, I'm fine, thank you."}
+      ]
+    },
+    {
+      "title": "Say hello and ask how he is",
+      "steps": [
+        {"say": "We'll start with hello. It also means peace. Listen, then repeat it after the tone."},
+        {"model": "hello"},
+        {"respond": ["hello"], "mode": "repeat"},
+        {"say": "Here's how to ask a male friend how he's doing. Listen to the whole question and repeat it."},
+        {"model": "how_are_you"},
+        {"respond": ["how_are_you"], "mode": "repeat"},
+        {"say": "For now, remember that question as one phrase for a man you know. The ending can change with who you're talking to."},
+        {"say": "You spot your friend on the street. Say hello."},
+        {"respond": ["hello"], "mode": "recall"},
+        {"say": "Now he stops to chat. Ask him how he's doing."},
+        {"respond": ["how_are_you"], "mode": "recall"}
+      ]
+    },
+    {
+      "title": "Reply with I'm fine, thank you",
+      "steps": [
+        {"say": "Now let's practice the reply. Listen and repeat, I'm fine."},
+        {"model": "fine"},
+        {"respond": ["fine"], "mode": "repeat"},
+        {"say": "Listen and repeat, thank you."},
+        {"model": "thanks"},
+        {"respond": ["thanks"], "mode": "repeat"},
+        {"say": "Put them together. Listen to both parts, then say the whole reply."},
+        {"model": "fine_thanks"},
+        {"respond": ["fine_thanks"], "mode": "repeat"},
+        {"say": "Listen to this line and think. Is it a question or a reply?"},
+        {"model": "how_are_you_partner"},
+        {"pause": 3},
+        {"say": "A question. He's asking how you are. This time, answer him with I'm fine, thank you."},
+        {"model": "how_are_you_partner"},
+        {"respond": ["fine_thanks"], "mode": "dialogue"}
+      ]
+    },
+    {
+      "title": "Take a turn in both roles",
+      "steps": [
+        {"say": "You're one of the two friends. When the other friend says hello, greet him back."},
+        {"model": "hello_partner"},
+        {"respond": ["hello"], "mode": "dialogue"},
+        {"model": "how_are_you_partner"},
+        {"respond": ["fine_thanks"], "mode": "dialogue"},
+        {"say": "Switch roles. You see your friend first. Say hello and ask how he's doing, all in one turn."},
+        {"respond": ["hello", "how_are_you"], "mode": "dialogue"},
+        {"model": "fine_thanks_partner"},
+        {"say": "Quick check. Your friend helps you carry a bag. Thank him."},
+        {"respond": ["thanks"], "mode": "recall"}
+      ]
+    },
+    {
+      "title": "Try the greeting from memory",
+      "steps": [
+        {"say": "One last exchange. Greet him back, then say how you are when he asks. You'll hear the whole exchange afterward."},
+        {"model": "hello_partner"},
+        {"respond": ["hello"], "mode": "dialogue", "reveal": false},
+        {"model": "how_are_you_partner"},
+        {"respond": ["fine_thanks"], "mode": "dialogue", "reveal": false},
+        {"say": "Now compare your answers with the full exchange."},
+        {"model": "greet_and_ask"},
+        {"model": "hello"},
+        {"model": "fine_thanks"},
+        {"pause": 1},
+        {"say": "Tomorrow, replay just this last chapter first. See which replies you can say before the model comes back."}
+      ]
+    }
+  ]
+}
